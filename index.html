@@ -16,7 +16,7 @@
      새 배포가 나와도 사용자 조작 없이 자동 갱신된다. -->
 <script>
 (function(){
-  var BUILD = "20261202a";   // 배포 때마다 build.txt와 동일하게 갱신
+  var BUILD = "20261202b";   // 배포 때마다 build.txt와 동일하게 갱신
   function apply(t){
     t = (t||"").trim();
     if(!t || t === BUILD) return;
@@ -624,6 +624,7 @@ tr.row-ad:hover td.dual-cell .dl7 { background:rgba(245,158,11,0.18); }
       <div class="tabs" id="tabs" style="margin-bottom:0;border-bottom:none"></div>
       <div style="display:flex;gap:8px">
         <input class="search-input" id="search-input" type="text" placeholder="캠페인/광고명 검색…" onkeyup="filterAndRender()">
+        <button class="btn btn-ghost" onclick="openRecoGuide()" title="추천 액션의 기준과 근거 보기">📐 추천 기준·근거</button>
         <button class="btn btn-ghost" id="suggest-toggle" onclick="toggleSuggest()" title="소재 이름 위에 AI 제안(증액/감액/종료) 표시 켜기/끄기">💡 AI 제안 켜기</button>
         <button class="btn btn-ghost" onclick="showReport()">액션 리포트 보기</button>
         <button class="btn btn-ghost" onclick="downloadScreenshot()">📷 이미지 다운로드</button>
@@ -1910,7 +1911,7 @@ function adRowCells(ad, ad7, aKey, nameStyle){
       + dcell(ad.cost, h7?ad7.cost:null, 'won')
       + dcell(ad.rev,  h7?ad7.rev:null,  'won')
       + `<td></td>`
-      + `<td>${actSel(aKey,false)}</td>`
+      + `<td>${actSel(aKey,false)}${recoAdEl(aKey,ad7,dd7)}</td>`
       + dcell(dd.dCpa,  dd7?dd7.dCpa:null,  'cpa')
       + dcell(dd.dRoas, dd7?dd7.dRoas:null, 'roas')
       + dcell(dd.dCount, dd7?dd7.dCount:null, 'num')
@@ -1939,7 +1940,7 @@ function buildMetaTable(){
     const mGrpBudgetSum=Object.values(camp.groups).reduce((s,g)=>s+(g.budget||0),0);
     const mIsABO=(camp.budget||0)===0 && mGrpBudgetSum>0;
     const mBudgetTd=mIsABO?`<td>${aboBudgetEl(cKey,camp,'meta__grp__')}</td>`:`<td>${budgetEl(cKey,camp.budget)}</td>`;
-    const mActTd=mIsABO?`<td><span class="m-na">–</span></td>`:`<td>${actSel(cKey,camp.budget>0)}</td>`;
+    const mActTd=mIsABO?`<td><span class="m-na">–</span></td>`:`<td>${actSel(cKey,camp.budget>0)}${recoEl('meta',camp.name,cKey,ca,agg7('meta',camp.name,null),camp.budget)}</td>`;
     rows+=`<tr class="row-camp"><td class="name-cell"><button class="toggle-btn" id="arr-${cId}" onclick="toggleCamp('${cId}')">${isC?'▶':'▼'}</button><span title="${camp.name}">${shorten(camp.name)}</span>${copyBtn(camp.name)}${campObjectiveBadge(camp.name)}<span class="ad-count">${cAdCnt}</span></td>`
       + summaryCells(ca, agg7('meta',camp.name,null), `<td>${fmtW(ca.atcCost)}</td>`, mBudgetTd, mActTd, `<td>${memoEl(cKey)}</td>`)
       + `</tr>`;
@@ -1952,7 +1953,7 @@ function buildMetaTable(){
       if (!shouldShowRow(camp.name, grp.name)) return;
 
       rows+=`<tr class="row-grp" data-camp="${cId}" data-grp="${gId}" ${grpHide}><td class="name-cell"><button class="toggle-btn" id="arr-${gId}" onclick="toggleGrp('${gId}')">${isG?'▶':'▼'}</button><span title="${grp.name}">${shorten(grp.name,32)}</span>${copyBtn(grp.name)}<span class="ad-count">${grp.ads.length}</span></td>`
-        + summaryCells(ga, agg7('meta',camp.name,grp.name), `<td>${fmtW(ga.atcCost)}</td>`, `<td>${budgetEl(gKey,grp.budget)}</td>`, `<td>${actSel(gKey,grp.budget>0)}</td>`, `<td>${memoEl(gKey)}</td>`)
+        + summaryCells(ga, agg7('meta',camp.name,grp.name), `<td>${fmtW(ga.atcCost)}</td>`, `<td>${budgetEl(gKey,grp.budget)}</td>`, `<td>${actSel(gKey,grp.budget>0)}${recoEl('meta',camp.name,gKey,ga,agg7('meta',camp.name,grp.name),grp.budget,true)}</td>`, `<td>${memoEl(gKey)}</td>`)
         + `</tr>`;
       applySortToAds(grp.ads).forEach(ad=>{
         const adHide=(isC||isG)?'style="display:none"':'';
@@ -1980,12 +1981,12 @@ function buildGoogleTable(){
 
     if(camp.isPmax){
       rows+=`<tr class="row-camp"><td class="name-cell"><span title="${camp.name}">${shorten(camp.name)}</span>${copyBtn(camp.name)}<span class="badge-pmax">PMAX</span></td>`
-        + summaryCells(ca, agg7('google',camp.name,null), `<td>${ca.ctr?ca.ctr.toFixed(2)+'%':'–'}</td>`, `<td>${budgetEl(cKey,camp.budget)}</td>`, `<td>${actSel(cKey,camp.budget>0)}</td>`, `<td>${memoEl(cKey)}</td>`)
+        + summaryCells(ca, agg7('google',camp.name,null), `<td>${ca.ctr?ca.ctr.toFixed(2)+'%':'–'}</td>`, `<td>${budgetEl(cKey,camp.budget)}</td>`, `<td>${actSel(cKey,camp.budget>0)}${recoEl('google',camp.name,cKey,ca,agg7('google',camp.name,null),camp.budget)}</td>`, `<td>${memoEl(cKey)}</td>`)
         + `</tr>`;
       return;
     }
     rows+=`<tr class="row-camp"><td class="name-cell"><button class="toggle-btn" id="arr-${cId}" onclick="toggleCamp('${cId}')">${isC?'▶':'▼'}</button><span title="${camp.name}">${shorten(camp.name)}</span>${copyBtn(camp.name)}<span class="ad-count">${camp.ads.length}</span></td>`
-      + summaryCells(ca, agg7('google',camp.name,null), '<td><span class="m-na">–</span></td>', `<td>${budgetEl(cKey,camp.budget)}</td>`, `<td>${actSel(cKey,camp.budget>0)}</td>`, `<td>${memoEl(cKey)}</td>`)
+      + summaryCells(ca, agg7('google',camp.name,null), '<td><span class="m-na">–</span></td>', `<td>${budgetEl(cKey,camp.budget)}</td>`, `<td>${actSel(cKey,camp.budget>0)}${recoEl('google',camp.name,cKey,ca,agg7('google',camp.name,null),camp.budget)}</td>`, `<td>${memoEl(cKey)}</td>`)
       + `</tr>`;
     applySortToAds(camp.ads).forEach(ad=>{
       const adHide=isC?'style="display:none"':'';
@@ -2015,7 +2016,7 @@ function buildTikTokTable(){
     const tGrpBudgetSum=Object.values(camp.groups).reduce((s,g)=>s+(g.budget||0),0);
     const tIsABO=(camp.budget||0)===0 && tGrpBudgetSum>0;
     const tBudgetTd=tIsABO?`<td>${aboBudgetEl(cKey,camp,'tk__grp__')}</td>`:`<td>${budgetEl(cKey,camp.budget)}</td>`;
-    const tActTd=tIsABO?`<td><span class="m-na">–</span></td>`:`<td>${actSel(cKey,camp.budget>0)}</td>`;
+    const tActTd=tIsABO?`<td><span class="m-na">–</span></td>`:`<td>${actSel(cKey,camp.budget>0)}${recoEl('tiktok',camp.name,cKey,ca,agg7('tiktok',camp.name,null),camp.budget)}</td>`;
     rows+=`<tr class="row-camp"><td class="name-cell"><button class="toggle-btn" id="arr-${cId}" onclick="toggleCamp('${cId}')">${isC?'▶':'▼'}</button><span title="${camp.name}">${shorten(camp.name)}</span>${copyBtn(camp.name)}<span class="ad-count">${cAdCnt}</span></td>`
       + summaryCells(ca, agg7('tiktok',camp.name,null), `<td>${fmtW(ca.atcCost)}</td>`, tBudgetTd, tActTd, `<td>${memoEl(cKey)}</td>`)
       + `</tr>`;
@@ -2028,7 +2029,7 @@ function buildTikTokTable(){
       if (!shouldShowRow(camp.name, grp.name)) return;
 
       rows+=`<tr class="row-grp" data-camp="${cId}" data-grp="${gId}" ${grpHide}><td class="name-cell"><button class="toggle-btn" id="arr-${gId}" onclick="toggleGrp('${gId}')">${isG?'▶':'▼'}</button><span title="${grp.name}">${shorten(grp.name,32)}</span>${copyBtn(grp.name)}<span class="ad-count">${grp.ads.length}</span></td>`
-        + summaryCells(ga, agg7('tiktok',camp.name,grp.name), `<td>${fmtW(ga.atcCost)}</td>`, `<td>${budgetEl(gKey,grp.budget)}</td>`, `<td>${actSel(gKey,grp.budget>0)}</td>`, `<td>${memoEl(gKey)}</td>`)
+        + summaryCells(ga, agg7('tiktok',camp.name,grp.name), `<td>${fmtW(ga.atcCost)}</td>`, `<td>${budgetEl(gKey,grp.budget)}</td>`, `<td>${actSel(gKey,grp.budget>0)}${recoEl('tiktok',camp.name,gKey,ga,agg7('tiktok',camp.name,grp.name),grp.budget,true)}</td>`, `<td>${memoEl(gKey)}</td>`)
         + `</tr>`;
       applySortToAds(grp.ads).forEach(ad=>{
         if(!ad.cost) return; // 비용 0 소재 숨김
@@ -2273,6 +2274,126 @@ function directEl(ad,key){
     `<td>${dRoas!=null&&dRoas>0?roasBadge(dRoas):'<span class="m-na">–</span>'}</td>`+
     `<td>${dCount!=null?fmtN(dCount)+mi:'<span class="m-na">–</span>'+mi}</td>`+
     `<td>${dAmount!=null?fmtW(dAmount):'<span class="m-na">–</span>'}${mi}${eb}</td>`;
+}
+
+// ── 추천 액션 (2026-12-02 분석 기준: 베이스튠·그래니 카페24 직접전환) ─────────
+const RECO_MIN_COST = 90000;      // 최근 3일 광고비가 이 미만이면 추천 안 함(분석 대상 밖)
+const RECO_UP = 15, RECO_UP_HIGH = 10, RECO_DOWN = 20;
+function recoExcluded(name){ return /(^|[_(])(trf|atc)(_|\))|트래픽|장바구니/i.test(name||''); }
+function recoRule(media, d3, d7){
+  const r=(label,act,pct,why)=>({label,act,pct,why});
+  const g=media==='google', t=media==='tiktok';
+  if(d3<70) return r('감액 -'+RECO_DOWN+'%','감액',-RECO_DOWN,'3일 70% 미만. 손실 축소용(ROAS 회복 효과는 입증 안 됨). 감액 뒤 80% 이상 회복 44%');
+  if(d3<100){
+    if(d7>=100){
+      if(g) return r('지켜보기(3일 뒤 재확인)','지켜보기',0,'3일 뒤 100% 회복 43%(74건), 처음 떨어진 날 56%(34건). 7일 뒤엔 41%');
+      if(t) return r('지켜보기','지켜보기',0,'처음 떨어진 날 기준 7일 뒤 회복 67%(24건), 3일 뒤 50%(28건)');
+      return r('지켜보기','지켜보기',0,'3일 뒤 100% 회복 47%(81건)·악화 12%, 처음 떨어진 날 54%(46건)');
+    }
+    if(t) return r('판단 보류',null,0,'7일 100% 미만은 처음 떨어진 날 표본이 12건뿐');
+    return r('감액 검토 -'+RECO_DOWN+'%','감액',-RECO_DOWN, g?'3일 뒤 100% 회복 32%(168건)·70% 미만 악화 35%':'3일 뒤 100% 회복 33%(90건)·70% 미만 악화 33%');
+  }
+  if(d3<150){
+    if(g) return d7>=120 ? r('증액 +'+RECO_UP+'%','증액',RECO_UP,'성공 69%(16건) / 구글 증액 평균 39%(79건). 검증기간 71%(7건)')
+                         : r('유지','유지',0,'구글은 7일 120% 미만이면 증액 근거 없음(3일 100~150% 전체 성공 41%)');
+    if(t) return r('증액 +'+RECO_UP+'%','증액',RECO_UP,'성공 70%(33건) / 틱톡 증액 평균 60%(52건). 검증기간 75%(8건). 폭 제한은 근거 없음');
+    return r('증액 +'+RECO_UP+'%','증액',RECO_UP,'성공 63%(63건) / 메타 증액 평균 53%(137건). 검증기간 56%(18건)');
+  }
+  if(g) return r('유지','유지',0,'구글 150~200% 증액 성공 14%(14건), 3일 뒤 100% 이상 36%');
+  return r('증액 +'+RECO_UP_HIGH+'%(꺾임 주의)','증액',RECO_UP_HIGH, t?'3일 뒤 100% 이상 88%(150~200%, 8건)·83%(200%↑, 6건). 단 -30% 이내 성공은 62%·0%':'3일 뒤 100% 이상 71%(150~200%, 51건)·89%(200%↑, 18건). 단 -30% 이내 성공은 45%·39%');
+}
+function recoTargetBudget(from,pct){
+  if(!(from>0)) return null;
+  let to = pct>0 ? Math.floor(from*(100+pct)/100) : Math.round(from*(100+pct)/100);
+  if(pct>0 && to<=from) to=Math.floor(from*(100+pct)/10)/10;
+  if(pct<0 && (to>=from||to<1)) to=Math.round(from*(100+pct)/10)/10;
+  if(pct<0 && to<1) to=1;
+  return (to===from)?null:to;
+}
+function _recoCmp(key,recAct){
+  if(!recAct) return '';
+  const mine=(actions[key]&&actions[key].action)||'';
+  const hold=x=>x===''||x==='유지'||x==='지켜보기';
+  const same=mine===recAct||(hold(mine)&&hold(recAct));
+  return '<span class="reco-cmp" data-key="'+attrEsc(key)+'" data-rec="'+recAct+'" data-mine="'+(mine||'–')+'" data-same="'+(same?1:0)+'" style="display:block;font-size:9px;font-weight:700;white-space:nowrap;color:'+(same?'var(--muted)':'var(--red)')+'">'+(same?'내 액션과 일치':'내 액션 '+(mine||'–')+' ≠ 추천')+'</span>';
+}
+function _recoChip(txt,color,title,onclick,applied){
+  const st='display:block;margin-top:4px;font-size:10px;font-weight:700;padding:2px 6px;border-radius:5px;white-space:nowrap;border:1px solid '+color+';'
+    +(applied?'background:'+color+';color:#fff;':'background:transparent;color:'+color+';')+(onclick?'cursor:pointer;':'cursor:default;opacity:.7;');
+  return '<button type="button" style="'+st+'font-family:inherit" title="'+attrEsc(title)+'"'+(onclick?' onclick="'+attrEsc(onclick)+'"':'')+'>'+(applied?'✓ ':'추천: ')+txt+'</button>';
+}
+function recoEl(media,campName,key,a3,a7,dataBudget,isSet){
+  try{
+    if(!dualMode||!a3||!a7||recoExcluded(campName)) return '';
+    if(!(dataBudget>0)) return '';
+    if((a3.cost||0)<RECO_MIN_COST) return _recoChip('표본 부족','var(--muted)','최근 3일 광고비 9만원 미만 — 기준 적용 안 함',null,false);
+    if(a3.dRoas==null||a7.dRoas==null) return _recoChip('직접전환 없음','var(--muted)','직접 ROAS 데이터가 없어 추천 불가',null,false);
+    const d3=a3.dRoas,d7=a7.dRoas, rc=recoRule(media,d3,d7);
+    const from=parseNum(curBudgetMan(key,dataBudget));
+    const to=rc.pct?recoTargetBudget(from,rc.pct):from;
+    const color=rc.act==='증액'?'var(--green)':rc.act==='감액'?'var(--yellow)':rc.act?'var(--accent)':'var(--muted)';
+    const title='3일 직접ROAS '+Math.round(d3)+'% / 7일 '+Math.round(d7)+'%\n근거: '+rc.why
+      +(rc.pct?'\n예산 '+from+' → '+to+'만원':'')+(isSet?'\n※ 기준은 캠페인 단위 데이터 — 세트 적용은 미검증':'')
+      +(currentBrand==='salagris'?'\n※ 샐러그리스는 이 기준 미검증':'')+(rc.act?'\n클릭하면 적용, 다시 클릭하면 유지로 되돌림':'');
+    const a=actions[key]||{};
+    const applied=!!a.reco && a.action===rc.act && (!rc.pct||String(a.budgetTo)===String(to));
+    const click=(rc.act&&to!=null)?'applyReco('+JSON.stringify(key)+','+JSON.stringify(rc.act)+','+JSON.stringify(String(to))+','+(dataBudget||0)+')':null;
+    const sub='<span style="display:block;font-size:9px;color:var(--muted);white-space:nowrap">3일 '+Math.round(d3)+'% · 7일 '+Math.round(d7)+'%'+(currentBrand==='salagris'?' · 미검증':'')+(isSet?' · 세트 참고':'')+'</span>';
+    return _recoChip(rc.label,color,title,click,applied)+_recoCmp(key,rc.act)+sub;
+  }catch(e){ console.warn('reco',e); return ''; }
+}
+function recoAdEl(key,ad7,dd7){
+  try{
+    if(!dualMode||!ad7||!dd7||dd7.dRoas==null||recoExcluded(key.split('__')[2])) return '';
+    if(!((ad7.cost||0)>=50000 && dd7.dRoas<30)) return '';
+    const a=actions[key]||{}; const applied=!!a.reco&&a.action==='지켜보기';
+    return _recoChip('off 검토','var(--red)','7일 직접ROAS '+Math.round(dd7.dRoas)+'% · 7일 광고비 5만원 이상\n다음 7일도 80% 미만일 확률 32~42%(전체 평균 24~26%), 100% 이상 회복 48~61%\n자동 끄기 근거는 없음. 클릭하면 "지켜보기"로 표시',
+      'applyReco('+JSON.stringify(key)+',"지켜보기","",0)',applied);
+  }catch(e){ return ''; }
+}
+function applyReco(key,act,to,dataBudget){
+  if(!actions[key]) actions[key]={action:'',budgetFrom:'',budgetTo:'',memo:''};
+  const a=actions[key];
+  const from=dataBudget>0?curBudgetMan(key,dataBudget):'';
+  const same=a.reco && a.action===act && (!dataBudget||String(a.budgetTo)===String(to));
+  if(same){ a.action=dataBudget>0?'유지':''; a.budgetTo=from; delete a.reco; }
+  else{ a.action=act; if(dataBudget>0){ a.budgetFrom=from; a.budgetTo=to; } delete a._savedBudgetTo; a.reco=true; }
+  renderTable(activeTab); updateAboRollups(); renderSummary(); triggerAutoSave();
+}
+function openRecoGuide(){
+  let m=document.getElementById('reco-guide'); if(m){ m.remove(); return; }
+  const tb=(h,rows)=>'<table style="width:100%;border-collapse:collapse;font-size:12px;margin:6px 0 16px"><thead><tr>'+h.map(x=>'<th style="border:1px solid var(--border);padding:5px 7px;text-align:left">'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(x=>'<td style="border:1px solid var(--border);padding:5px 7px">'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+  const body='<h3>추천 기준</h3>'
+   +tb(['3일 직접ROAS','메타','구글','틱톡'],[
+     ['70% 미만','감액 -20%','감액 -20%','감액 -20%'],
+     ['70~100% · 7일 100%↑','지켜보기','지켜보기(3일 뒤 재확인)','지켜보기'],
+     ['70~100% · 7일 100%↓','감액 검토 -20%','감액 검토 -20%','판단 보류'],
+     ['100~150%','증액 +15%','7일 120%↑이면 +15%, 아니면 유지','증액 +15%'],
+     ['150% 이상','증액 +10% (꺾임 주의)','유지','증액 +10% (꺾임 주의)']])
+   +'<h3>증액 근거</h3><div style="font-size:11px">성공 = 3일 뒤 직접ROAS 100% 이상 + 직전 대비 -30% 이내</div>'
+   +tb(['매체','조건','성공률(건)','매체 전체 증액','10/20 이후 검증'],[
+     ['메타','3일 100~150%','63% (63)','53% (137)','56% (18) / 전체 47%'],
+     ['구글','3일 100~150% + 7일 120%↑ + 폭 15%↓','69% (16)','39% (79)','71% (7) / 전체 35%'],
+     ['틱톡','3일 100~150%','70% (33)','60% (52)','75% (8) / 전체 46%']])
+   +tb(['150% 이상 증액','3일 뒤 100%↑','-30% 이내 성공'],[
+     ['메타 150~200 / 200↑','71% (51) / 89% (18)','45% / 39%'],
+     ['틱톡 150~200 / 200↑','88% (8) / 83% (6)','62% / 0%'],
+     ['구글 150~200 / 200↑','36% (14) / 62% (8)','14% / 50%']])
+   +'<h3>3일 70~100% 지켜본 결과 (3일 뒤 100%↑ 회복 / 70% 미만 악화)</h3>'
+   +tb(['매체','7일','해당 모든 날','100%↑에서 처음 떨어진 날'],[
+     ['메타','100%↑','47% / 12% (81)','54% / 15% (46)'],['메타','100%↓','33% / 33% (90)','29% / 38% (21)'],
+     ['구글','100%↑','43% / 28% (74)','56% / 26% (34) · 7일 뒤 41%'],['구글','100%↓','32% / 35% (168)','38% / 34% (29)'],
+     ['틱톡','100%↑','35% / 31% (49)','50% / 29% (28) · 7일 뒤 67%'],['틱톡','100%↓','62% / 24% (55)','67% / 8% (12) · 7일 뒤 45%']])
+   +'<h3>감액·off</h3>'
+   +tb(['항목','근거'],[
+     ['감액(3일 70% 미만)','같은 조건에서 3일 뒤 ROAS 상승: 감액 71%(45) vs 유지 73%(341). 회복 효과 없음 → 손실 금액 축소용. -20%는 실제 감액 평균(-21~-27%)을 참고한 값'],
+     ['off 검토(소재, 7일 30%↓·5만원↑)','다음 7일도 80% 미만: 42%(106) → 검증 32%(44). 전체 평균 26%/24%. 회복 48~61%. 끄지 말고 검토만']])
+   +'<h3>한계</h3><ul style="font-size:12px;line-height:1.7"><li>베이스튠·그래니 2026-08-15~12-02 기록, 카페24 직접전환 기준. 쿠팡·스마트스토어·간접전환·마진 미반영</li><li>같은 캠페인의 연속 날짜가 겹쳐 실제 독립 표본은 더 적음. 구글·틱톡 검증 표본은 10건 안팎</li><li>여러 조건 중 고른 기준이라 실제 성공률은 더 낮을 수 있음</li><li>트래픽·장바구니 캠페인, GFA, 3일 광고비 9만원 미만은 추천 안 함. 샐러그리스·광고세트 적용은 미검증</li><li>추천은 "3·7일 비교" 보기에서만 표시</li><li>클릭해 적용한 증액·감액은 평소 액션과 똑같이 저장됨 → 야간 자동적용 대상이면 실제 예산에 반영됨</li></ul>';
+  m=document.createElement('div'); m.id='reco-guide';
+  m.style.cssText='position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.6);display:flex;align-items:flex-start;justify-content:center;padding:40px 12px;overflow:auto';
+  m.innerHTML='<div style="background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:12px;padding:20px 22px;max-width:820px;width:100%"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px">📐 추천 액션 기준·근거</b><button class="btn btn-ghost" onclick="openRecoGuide()">닫기</button></div>'+body+'</div>';
+  m.addEventListener('click',e=>{ if(e.target===m) m.remove(); });
+  document.body.appendChild(m);
 }
 
 // ── UI Components ─────────────────────────────────────────────────────────────
