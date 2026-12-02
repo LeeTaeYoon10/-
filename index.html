@@ -16,7 +16,7 @@
      새 배포가 나와도 사용자 조작 없이 자동 갱신된다. -->
 <script>
 (function(){
-  var BUILD = "20261202j";   // 배포 때마다 build.txt와 동일하게 갱신
+  var BUILD = "20261203a";   // 배포 때마다 build.txt와 동일하게 갱신
   function apply(t){
     t = (t||"").trim();
     if(!t || t === BUILD) return;
@@ -2650,7 +2650,7 @@ function openBulk(only){
     +'<div style="background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:12px;padding:18px 20px;max-width:1040px;width:100%">'
     +'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b style="font-size:15px">'+title+'</b><button class="btn btn-ghost" onclick="bulkClose()">닫기</button></div>'+warn+body
     +'<div id="bulk-sum" style="font-size:12px;margin:10px 0"></div>'
-    +'<div style="font-size:11px;color:var(--muted);margin-bottom:10px">메타 증액·감액은 다음 00:05에 실제 예산에 반영됨. 구글·틱톡은 기록만 되고 직접 바꿔야 함. 끄기는 일괄 적용에 포함되지 않음.</div>'
+    +'<div style="font-size:11px;color:var(--muted);margin-bottom:10px">증액·감액은 실제 예산에 반영됨: 메타 00:05, 구글(캠페인)·틱톡 00:15(PC가 켜져 있어야 함, 실패 시 알림). GFA는 직접. 끄기는 일괄 적용에 포함되지 않음.</div>'
     +'<div style="display:flex;gap:8px;justify-content:flex-end">'+(done.length?'<button class="btn btn-ghost" onclick="bulkUndo(\''+(only||'')+'\')">↩ 일괄 적용 되돌리기 ('+done.length+'건)</button>':'')
     +(list.length?'<button class="btn" id="bulk-go" style="background:var(--accent);color:#fff;border:none;padding:8px 16px;border-radius:8px;font-weight:700;cursor:pointer" onclick="bulkApply()">적용</button>':'')+'</div></div>';
   m.addEventListener('click',e=>{ if(e.target===m) m.remove(); });
@@ -2721,7 +2721,7 @@ function openRecoGuide(){
    +tb(['항목','근거'],[
      ['감액(3일 70% 미만)','같은 조건에서 3일 뒤 ROAS 상승: 감액 71%(45) vs 유지 73%(341). 회복 효과 없음 → 손실 금액 축소용. -20%는 실제 감액 평균(-21~-27%)을 참고한 값'],
      ['off 검토(소재, 7일 30%↓·5만원↑)','다음 7일도 80% 미만: 42%(106) → 검증 32%(44). 전체 평균 26%/24%. 회복 48~61%. 끄지 말고 검토만']])
-   +'<h3>한계</h3><ul style="font-size:12px;line-height:1.7"><li>베이스튠·그래니 2026-08-15~12-02 기록, 카페24 직접전환 기준. 쿠팡·스마트스토어·간접전환·마진 미반영</li><li>같은 캠페인의 연속 날짜가 겹쳐 실제 독립 표본은 더 적음. 구글·틱톡 검증 표본은 10건 안팎</li><li>여러 조건 중 고른 기준이라 실제 성공률은 더 낮을 수 있음</li><li>트래픽·장바구니·결제시작(상위퍼널)은 CPC 점검만(가설)이고 직접 ROAS 요약·학습에서 제외, GFA는 안내만, 3일 광고비 9만원 미만은 추천 안 함. 샐러그리스·광고세트 적용은 미검증. 해트케는 이 툴에 없음</li><li>추천은 "3·7일 비교" 보기에서만 표시</li><li>증액·감액: 메타만 다음 00:05에 실제 예산 반영. 구글·틱톡은 직접 변경</li><li>끄기: 메타 약 1분, 틱톡·구글 1~3분 안에 실제 일시중지(PC가 켜져 있어야 함, 06:55~09:00 틱톡·구글은 이후 실행). 끄기를 풀면 다시 켜짐. GFA는 직접</li><li>추천 칩의 %는 과거 같은 구간의 3일 뒤 결과 비율. 20건 미만은 표본 적음</li></ul>';
+   +'<h3>한계</h3><ul style="font-size:12px;line-height:1.7"><li>베이스튠·그래니 2026-08-15~12-02 기록, 카페24 직접전환 기준. 쿠팡·스마트스토어·간접전환·마진 미반영</li><li>같은 캠페인의 연속 날짜가 겹쳐 실제 독립 표본은 더 적음. 구글·틱톡 검증 표본은 10건 안팎</li><li>여러 조건 중 고른 기준이라 실제 성공률은 더 낮을 수 있음</li><li>트래픽·장바구니·결제시작(상위퍼널)은 CPC 점검만(가설)이고 직접 ROAS 요약·학습에서 제외, GFA는 안내만, 3일 광고비 9만원 미만은 추천 안 함. 샐러그리스·광고세트 적용은 미검증. 해트케는 이 툴에 없음</li><li>추천은 "3·7일 비교" 보기에서만 표시</li><li>증액·감액: 메타 다음 00:05, 구글 캠페인·틱톡 00:15에 실제 예산 반영. 화면의 현재 예산이 툴 기록과 다르면 바꾸지 않고 알림</li><li>끄기: 메타 약 1분, 틱톡·구글 1~3분 안에 실제 일시중지(PC가 켜져 있어야 함, 06:55~09:00 틱톡·구글은 이후 실행). 끄기를 풀면 다시 켜짐. GFA는 직접</li><li>추천 칩의 %는 과거 같은 구간의 3일 뒤 결과 비율. 20건 미만은 표본 적음</li></ul>';
   m=document.createElement('div'); m.id='reco-guide';
   m.style.cssText='position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.6);display:flex;align-items:flex-start;justify-content:center;padding:40px 12px;overflow:auto';
   m.innerHTML='<div style="background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:12px;padding:20px 22px;max-width:820px;width:100%"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px">📐 추천 액션 기준·근거</b><button class="btn btn-ghost" onclick="openRecoGuide()">닫기</button></div>'+body+'</div>';
