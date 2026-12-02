@@ -16,7 +16,7 @@
      새 배포가 나와도 사용자 조작 없이 자동 갱신된다. -->
 <script>
 (function(){
-  var BUILD = "20261202d";   // 배포 때마다 build.txt와 동일하게 갱신
+  var BUILD = "20261202e";   // 배포 때마다 build.txt와 동일하게 갱신
   function apply(t){
     t = (t||"").trim();
     if(!t || t === BUILD) return;
@@ -2184,7 +2184,7 @@ function buildGFATable(){
 
     const campLabel=camp.name.replace(/^CCFM_/,'');
     rows+=`<tr class="row-camp"><td class="name-cell"><button class="toggle-btn" id="arr-${cId}" onclick="toggleCamp('${cId}')">${isC?'▶':'▼'}</button><span title="${camp.name}">${shorten(campLabel)}</span>${copyBtn(camp.name)}<span class="ad-count">${activeGrps.length}</span></td>`
-      +summaryCells(ca,agg7('gfa',camp.name,null),`<td>${ca.impressions>0?(ca.clicks/ca.impressions*100).toFixed(2)+'%':'–'}</td>`,`<td>–</td>`,`<td><span class="m-na">–</span></td>`,`<td>${memoEl(cKey)}</td>`)
+      +summaryCells(ca,agg7('gfa',camp.name,null),`<td>${ca.impressions>0?(ca.clicks/ca.impressions*100).toFixed(2)+'%':'–'}</td>`,`<td>–</td>`,`<td><span class="m-na">–</span>${dualMode&&!recoExcluded(camp.name)?recoGfaEl(ca,agg7('gfa',camp.name,null)):''}</td>`,`<td>${memoEl(cKey)}</td>`)
       +`</tr>`;
 
     // 그룹 행 (leaf) — 광고비 내림차순. 3일/7일(ad7) 2줄 + 직접ROAS는 adRowCells/summaryCells가 처리.
@@ -2302,19 +2302,57 @@ function recoRule(media, d3, d7){
   if(g) return r('유지','유지',0,'구글 150~200% 증액 성공 14%(14건), 3일 뒤 100% 이상 36%');
   return r('증액 +'+RECO_UP_HIGH+'%(꺾임 주의)','증액',RECO_UP_HIGH, t?'3일 뒤 100% 이상 88%(150~200%, 8건)·83%(200%↑, 6건). 단 -30% 이내 성공은 62%·0%':'3일 뒤 100% 이상 71%(150~200%, 51건)·89%(200%↑, 18건). 단 -30% 이내 성공은 45%·39%');
 }
+// 브랜드·매체·구간별 과거 결과 [비율%, 건수] (2026-08-15~12-02 캠페인 액션 기록, 카페24 직접전환)
+const RECO_BRAND={"granny":{"meta":{"low":[75,4],"mid_hi7":[42,24],"mid_lo7":[31,42],"up":[30,20],"v150":[76,17],"v200":[80,10]},"google":{"low":[25,16],"mid_hi7":[17,12],"mid_lo7":[16,64],"up":[33,3],"up_lo7":[32,37],"v150":[0,7],"v200":[0,1]},"tiktok":{"low":[33,6],"mid_hi7":[25,8],"mid_lo7":[27,15],"up":[70,33],"v150":[88,8],"v200":[83,6]}},"basetune":{"meta":{"low":[64,11],"mid_hi7":[49,57],"mid_lo7":[35,48],"up":[79,43],"v150":[68,34],"v200":[100,8]},"google":{"low":[56,9],"mid_hi7":[48,62],"mid_lo7":[42,104],"up":[69,16],"up_lo7":[41,85],"v150":[53,53],"v200":[75,16]},"tiktok":{"mid_hi7":[37,41],"mid_lo7":[75,40]},"gfa":{"low":[22,18],"mid_lo7":[67,3],"up":[78,9],"v150":[42,12],"v200":[0,2]}},"salagris":{"meta":{"mid_lo7":[100,1],"up":[0,1]},"google":{"v150":[100,3],"v200":[100,1]},"tiktok":{"mid_hi7":[100,3]}},"all":{"meta":{"low":[67,15],"mid_hi7":[47,81],"mid_lo7":[34,91],"up":[62,64],"v150":[71,51],"v200":[89,18]},"google":{"low":[36,25],"mid_hi7":[43,74],"mid_lo7":[32,168],"up":[63,19],"up_lo7":[39,122],"v150":[49,63],"v200":[72,18]},"tiktok":{"low":[33,6],"mid_hi7":[38,52],"mid_lo7":[62,55],"up":[70,33],"v150":[88,8],"v200":[83,6]},"gfa":{"low":[22,18],"mid_lo7":[67,3],"up":[78,9],"v150":[42,12],"v200":[0,2]}}};
+const RECO_BNAME={granny:'그래니',basetune:'베이스튠',salagris:'샐러그리스'};
+function recoBucket(media,d3,d7){
+  if(d3<70) return 'low';
+  if(d3<100) return d7>=100?'mid_hi7':'mid_lo7';
+  if(d3<150) return media==='google'?(d7>=120?'up':'up_lo7'):'up';
+  return d3<200?'v150':'v200';
+}
 function recoRate(media,d3,d7){
-  const i=media==='google'?1:media==='tiktok'?2:0;
-  const f=(label,pct,n)=>({label,pct,n});
-  if(d3<70) return f('감액 후 80%↑ 회복',[67,36,20][i],[15,25,5][i]);
-  if(d3<100) return d7>=100 ? f('3일 뒤 100% 회복',[47,43,35][i],[81,74,49][i])
-                            : f('그냥 두면 100% 회복',[33,32,62][i],[90,168,55][i]);
-  if(d3<150){
-    if(i===1) return d7>=120 ? f('증액 성공',69,16) : f('유지 시 100%↑',39,122);
-    return f('증액 성공',[63,0,70][i],[63,0,33][i]);
+  const bk=recoBucket(media,d3,d7), g=media==='google';
+  const label= bk==='low'?'감액 후 80%↑ 회복' : bk==='mid_hi7'?'3일 뒤 100% 회복' : bk==='mid_lo7'?'그냥 두면 100% 회복'
+    : bk==='up'?'증액 성공' : (bk==='up_lo7'||g)?'유지 시 100%↑' : '증액 후 100%↑';
+  const get=b=>(((RECO_BRAND[b]||{})[media])||{})[bk];
+  const own=get(currentBrand), all=get('all');
+  if(own&&own[1]>=10) return {label,pct:own[0],n:own[1],src:RECO_BNAME[currentBrand]||currentBrand};
+  if(all) return {label,pct:all[0],n:all[1],src:'전 브랜드'};
+  return {label,pct:null,n:0,src:''};
+}
+// 브랜드 표본이 15건 이상이고 공통 기준과 어긋나면 그 브랜드 결과를 따름
+function recoAdjust(rc,media,d3,d7){
+  const bk=recoBucket(media,d3,d7), own=(((RECO_BRAND[currentBrand]||{})[media])||{})[bk];
+  if(!own||own[1]<15) return rc;
+  const [pct,n]=own, nm=RECO_BNAME[currentBrand]||currentBrand;
+  const note=' ['+nm+' 조정: 이 구간 '+pct+'% ('+n+'건)]';
+  if((bk==='up'||((bk==='v150'||bk==='v200')&&media!=='google'))&&pct<50&&rc.act==='증액')
+    return {label:'유지('+nm+'은 증액 성공 낮음)',act:'유지',pct:0,why:rc.why+note};
+  if(bk==='mid_hi7'||bk==='mid_lo7'){
+    if(pct>=45&&rc.act!=='지켜보기') return {label:'지켜보기',act:'지켜보기',pct:0,why:rc.why+note};
+    if(pct<35&&rc.act!=='감액') return {label:'감액 검토 -'+RECO_DOWN+'%',act:'감액',pct:-RECO_DOWN,why:rc.why+note};
   }
-  if(i===1) return f('유지 시 100%↑',52,77);
-  if(d3<200) return f('증액 후 100%↑',[71,0,88][i],[51,0,8][i]);
-  return f('증액 후 100%↑',[89,0,83][i],[18,0,6][i]);
+  return rc;
+}
+// 트래픽·장바구니: 매출 기준 대신 CPC(최근 3일 vs 7일) 점검
+function recoTrafficEl(media,campName){
+  const cpc=root=>{ const c=root&&root[media]&&root[media][campName]; if(!c) return null;
+    const ads=c.groups?Object.values(c.groups).flatMap(g=>g.ads||[]):(c.ads||[]);
+    let cost=0,clk=0; ads.forEach(a=>{ if(a.cpc>0&&a.cost>0){cost+=a.cost; clk+=a.cost/a.cpc;} }); return clk>0?cost/clk:null; };
+  const a=cpc(parsed), b=cpc(parsed7); if(a==null||b==null) return '';
+  const ch=Math.round((a/b-1)*100), bad=ch>=20;
+  return _recoChip(bad?'CPC +'+ch+'% · 소재 교체 검토':'트래픽 CPC 정상 ('+(ch>0?'+':'')+ch+'%)', bad?'var(--red)':'var(--muted)',
+    'CPC 3일 '+Math.round(a)+'원 / 7일 '+Math.round(b)+'원\n+20% 이상이면 소재 교체 검토 — 표본이 부족한 가설 기준(매출 기준 추천 대상 아님)',null,false);
+}
+// GFA: 툴에 예산이 없어 안내만 (베이스튠 기록, 표본 적음)
+function recoGfaEl(a3,a7){
+  if(!a3||!a7||a3.dRoas==null||a7.dRoas==null||(a3.cost||0)<RECO_MIN_COST) return '';
+  const d3=a3.dRoas,d7=a7.dRoas;
+  const lab=d3<70?'감액 검토':d3<100?'지켜보기':d3<150?'증액 검토':'유지';
+  const rt=recoRate('gfa',d3,d7);
+  return '<span style="display:block;font-size:10px;font-weight:700;white-space:nowrap">GFA 참고: '+lab+'</span><span style="display:block;font-size:9px;color:var(--muted);white-space:nowrap">'
+    +(rt.pct!=null?'유지 시 100%↑ '+rt.pct+'% ('+rt.n+'건'+(rt.n<20?'·표본 적음':'')+') · ':'')+'3일 '+Math.round(d3)+'% · 7일 '+Math.round(d7)+'%</span>';
 }
 function recoTargetBudget(from,pct){
   if(!(from>0)) return null;
@@ -2338,23 +2376,24 @@ function _recoChip(txt,color,title,onclick,applied){
 }
 function recoEl(media,campName,key,a3,a7,dataBudget,isSet){
   try{
-    if(!dualMode||!a3||!a7||recoExcluded(campName)) return '';
+    if(!dualMode||!a3||!a7) return '';
+    if(recoExcluded(campName)) return isSet?'':recoTrafficEl(media,campName);
     if(!(dataBudget>0)) return '';
     if((a3.cost||0)<RECO_MIN_COST) return _recoChip('표본 부족','var(--muted)','최근 3일 광고비 9만원 미만 — 기준 적용 안 함',null,false);
     if(a3.dRoas==null||a7.dRoas==null) return _recoChip('직접전환 없음','var(--muted)','직접 ROAS 데이터가 없어 추천 불가',null,false);
-    const d3=a3.dRoas,d7=a7.dRoas, rc=recoRule(media,d3,d7);
+    const d3=a3.dRoas,d7=a7.dRoas, rc=recoAdjust(recoRule(media,d3,d7),media,d3,d7);
     const from=parseNum(curBudgetMan(key,dataBudget));
     const to=rc.pct?recoTargetBudget(from,rc.pct):from;
     const color=rc.act==='증액'?'var(--green)':rc.act==='감액'?'var(--yellow)':rc.act?'var(--accent)':'var(--muted)';
     const rt=recoRate(media,d3,d7);
-    const title='3일 직접ROAS '+Math.round(d3)+'% / 7일 '+Math.round(d7)+'%\n'+rt.label+' '+rt.pct+'% ('+rt.n+'건)\n근거: '+rc.why
+    const title='3일 직접ROAS '+Math.round(d3)+'% / 7일 '+Math.round(d7)+'%\n'+rt.label+' '+rt.pct+'% ('+rt.src+' '+rt.n+'건)\n근거: '+rc.why
       +(rc.pct?'\n예산 '+from+' → '+to+'만원':'')+(isSet?'\n※ 기준은 캠페인 단위 데이터 — 세트 적용은 미검증':'')
-      +(currentBrand==='salagris'?'\n※ 샐러그리스는 이 기준 미검증':'')+(rc.act?'\n클릭하면 적용, 다시 클릭하면 원래 상태로 되돌림':'');
+      +(currentBrand==='salagris'?'\n※ 샐러그리스는 기록이 9일뿐이라 전 브랜드 기준 사용(미검증)':'')+(rc.act?'\n클릭하면 적용, 다시 클릭하면 원래 상태로 되돌림':'');
     const a=actions[key]||{};
     const applied=!!a.reco && a.action===rc.act && (!rc.pct||String(a.budgetTo)===String(to));
     const click=(rc.act&&to!=null)?'applyReco('+JSON.stringify(key)+','+JSON.stringify(rc.act)+','+JSON.stringify(String(to))+','+(dataBudget||0)+')':null;
     const sub='<span style="display:block;font-size:9px;color:var(--muted);white-space:nowrap">3일 '+Math.round(d3)+'% · 7일 '+Math.round(d7)+'%'+(currentBrand==='salagris'?' · 미검증':'')+(isSet?' · 세트 참고':'')+'</span>';
-    const rate='<span style="display:block;font-size:9px;font-weight:700;white-space:nowrap;color:'+color+'">'+rt.label+' '+rt.pct+'% <span style="color:var(--muted);font-weight:400">('+rt.n+'건'+(rt.n<20?'·표본 적음':'')+')</span></span>';
+    const rate='<span style="display:block;font-size:9px;font-weight:700;white-space:nowrap;color:'+color+'">'+rt.label+' '+rt.pct+'% <span style="color:var(--muted);font-weight:400">('+rt.src+' '+rt.n+'건'+(rt.n<20?'·표본 적음':'')+')</span></span>';
     return _recoChip(rc.label,color,title,click,applied)+rate+_recoCmp(key,rc.act)+sub;
   }catch(e){ console.warn('reco',e); return ''; }
 }
@@ -2424,6 +2463,9 @@ function openRecoGuide(){
      ['70~100% · 7일 100%↓','감액 검토 -20%','감액 검토 -20%','판단 보류'],
      ['100~150%','증액 +15%','7일 120%↑이면 +15%, 아니면 유지','증액 +15%'],
      ['150% 이상','증액 +10% (꺾임 주의)','유지','증액 +10% (꺾임 주의)']])
+   +'<h3>브랜드별 결과 ('+(RECO_BNAME[currentBrand]||'')+')</h3><div style="font-size:11px">브랜드 표본 15건 이상이면 이 결과로 추천을 조정함(증액 50% 미만 → 유지 / 70~100%는 45%↑ 지켜보기, 35% 미만 감액 검토)</div>'
+   +tb(['구간','메타','구글','틱톡'],[['3일 70% 미만(감액 후 80%↑)','low'],['70~100%·7일 100%↑(회복)','mid_hi7'],['70~100%·7일 100%↓(회복)','mid_lo7'],['100~150% 증액 성공(구글은 7일120↑)','up'],['150~200%','v150'],['200%↑','v200']]
+       .map(([t,k])=>[t].concat(['meta','google','tiktok'].map(m=>{const x=(((RECO_BRAND[currentBrand]||{})[m])||{})[k]; return x?x[0]+'% ('+x[1]+')':'–';}))))
    +'<h3>증액 근거</h3><div style="font-size:11px">성공 = 3일 뒤 직접ROAS 100% 이상 + 직전 대비 -30% 이내</div>'
    +tb(['매체','조건','성공률(건)','매체 전체 증액','10/20 이후 검증'],[
      ['메타','3일 100~150%','63% (63)','53% (137)','56% (18) / 전체 47%'],
@@ -2442,7 +2484,7 @@ function openRecoGuide(){
    +tb(['항목','근거'],[
      ['감액(3일 70% 미만)','같은 조건에서 3일 뒤 ROAS 상승: 감액 71%(45) vs 유지 73%(341). 회복 효과 없음 → 손실 금액 축소용. -20%는 실제 감액 평균(-21~-27%)을 참고한 값'],
      ['off 검토(소재, 7일 30%↓·5만원↑)','다음 7일도 80% 미만: 42%(106) → 검증 32%(44). 전체 평균 26%/24%. 회복 48~61%. 끄지 말고 검토만']])
-   +'<h3>한계</h3><ul style="font-size:12px;line-height:1.7"><li>베이스튠·그래니 2026-08-15~12-02 기록, 카페24 직접전환 기준. 쿠팡·스마트스토어·간접전환·마진 미반영</li><li>같은 캠페인의 연속 날짜가 겹쳐 실제 독립 표본은 더 적음. 구글·틱톡 검증 표본은 10건 안팎</li><li>여러 조건 중 고른 기준이라 실제 성공률은 더 낮을 수 있음</li><li>트래픽·장바구니 캠페인, GFA, 3일 광고비 9만원 미만은 추천 안 함. 샐러그리스·광고세트 적용은 미검증</li><li>추천은 "3·7일 비교" 보기에서만 표시</li><li>증액·감액: 메타만 다음 00:05에 실제 예산 반영. 구글·틱톡은 직접 변경</li><li>끄기: 메타 약 1분, 틱톡·구글 1~3분 안에 실제 일시중지(PC가 켜져 있어야 함, 06:55~09:00 틱톡·구글은 이후 실행). 끄기를 풀면 다시 켜짐. GFA는 직접</li><li>추천 칩의 %는 과거 같은 구간의 3일 뒤 결과 비율. 20건 미만은 표본 적음</li></ul>';
+   +'<h3>한계</h3><ul style="font-size:12px;line-height:1.7"><li>베이스튠·그래니 2026-08-15~12-02 기록, 카페24 직접전환 기준. 쿠팡·스마트스토어·간접전환·마진 미반영</li><li>같은 캠페인의 연속 날짜가 겹쳐 실제 독립 표본은 더 적음. 구글·틱톡 검증 표본은 10건 안팎</li><li>여러 조건 중 고른 기준이라 실제 성공률은 더 낮을 수 있음</li><li>트래픽·장바구니는 CPC 점검만(가설), GFA는 안내만, 3일 광고비 9만원 미만은 추천 안 함. 샐러그리스·광고세트 적용은 미검증. 해트케는 이 툴에 없음</li><li>추천은 "3·7일 비교" 보기에서만 표시</li><li>증액·감액: 메타만 다음 00:05에 실제 예산 반영. 구글·틱톡은 직접 변경</li><li>끄기: 메타 약 1분, 틱톡·구글 1~3분 안에 실제 일시중지(PC가 켜져 있어야 함, 06:55~09:00 틱톡·구글은 이후 실행). 끄기를 풀면 다시 켜짐. GFA는 직접</li><li>추천 칩의 %는 과거 같은 구간의 3일 뒤 결과 비율. 20건 미만은 표본 적음</li></ul>';
   m=document.createElement('div'); m.id='reco-guide';
   m.style.cssText='position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.6);display:flex;align-items:flex-start;justify-content:center;padding:40px 12px;overflow:auto';
   m.innerHTML='<div style="background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:12px;padding:20px 22px;max-width:820px;width:100%"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px">📐 추천 액션 기준·근거</b><button class="btn btn-ghost" onclick="openRecoGuide()">닫기</button></div>'+body+'</div>';
