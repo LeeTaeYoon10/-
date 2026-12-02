@@ -16,7 +16,7 @@
      새 배포가 나와도 사용자 조작 없이 자동 갱신된다. -->
 <script>
 (function(){
-  var BUILD = "20261202e";   // 배포 때마다 build.txt와 동일하게 갱신
+  var BUILD = "20261202f";   // 배포 때마다 build.txt와 동일하게 갱신
   function apply(t){
     t = (t||"").trim();
     if(!t || t === BUILD) return;
@@ -2303,7 +2303,7 @@ function recoRule(media, d3, d7){
   return r('증액 +'+RECO_UP_HIGH+'%(꺾임 주의)','증액',RECO_UP_HIGH, t?'3일 뒤 100% 이상 88%(150~200%, 8건)·83%(200%↑, 6건). 단 -30% 이내 성공은 62%·0%':'3일 뒤 100% 이상 71%(150~200%, 51건)·89%(200%↑, 18건). 단 -30% 이내 성공은 45%·39%');
 }
 // 브랜드·매체·구간별 과거 결과 [비율%, 건수] (2026-08-15~12-02 캠페인 액션 기록, 카페24 직접전환)
-const RECO_BRAND={"granny":{"meta":{"low":[75,4],"mid_hi7":[42,24],"mid_lo7":[31,42],"up":[30,20],"v150":[76,17],"v200":[80,10]},"google":{"low":[25,16],"mid_hi7":[17,12],"mid_lo7":[16,64],"up":[33,3],"up_lo7":[32,37],"v150":[0,7],"v200":[0,1]},"tiktok":{"low":[33,6],"mid_hi7":[25,8],"mid_lo7":[27,15],"up":[70,33],"v150":[88,8],"v200":[83,6]}},"basetune":{"meta":{"low":[64,11],"mid_hi7":[49,57],"mid_lo7":[35,48],"up":[79,43],"v150":[68,34],"v200":[100,8]},"google":{"low":[56,9],"mid_hi7":[48,62],"mid_lo7":[42,104],"up":[69,16],"up_lo7":[41,85],"v150":[53,53],"v200":[75,16]},"tiktok":{"mid_hi7":[37,41],"mid_lo7":[75,40]},"gfa":{"low":[22,18],"mid_lo7":[67,3],"up":[78,9],"v150":[42,12],"v200":[0,2]}},"salagris":{"meta":{"mid_lo7":[100,1],"up":[0,1]},"google":{"v150":[100,3],"v200":[100,1]},"tiktok":{"mid_hi7":[100,3]}},"all":{"meta":{"low":[67,15],"mid_hi7":[47,81],"mid_lo7":[34,91],"up":[62,64],"v150":[71,51],"v200":[89,18]},"google":{"low":[36,25],"mid_hi7":[43,74],"mid_lo7":[32,168],"up":[63,19],"up_lo7":[39,122],"v150":[49,63],"v200":[72,18]},"tiktok":{"low":[33,6],"mid_hi7":[38,52],"mid_lo7":[62,55],"up":[70,33],"v150":[88,8],"v200":[83,6]},"gfa":{"low":[22,18],"mid_lo7":[67,3],"up":[78,9],"v150":[42,12],"v200":[0,2]}}};
+let RECO_BRAND={"granny":{"meta":{"low":[75,4],"mid_hi7":[42,24],"mid_lo7":[31,42],"up":[30,20],"v150":[76,17],"v200":[80,10]},"google":{"low":[25,16],"mid_hi7":[17,12],"mid_lo7":[16,64],"up":[33,3],"up_lo7":[32,37],"v150":[0,7],"v200":[0,1]},"tiktok":{"low":[33,6],"mid_hi7":[25,8],"mid_lo7":[27,15],"up":[70,33],"v150":[88,8],"v200":[83,6]}},"basetune":{"meta":{"low":[64,11],"mid_hi7":[49,57],"mid_lo7":[35,48],"up":[79,43],"v150":[68,34],"v200":[100,8]},"google":{"low":[56,9],"mid_hi7":[48,62],"mid_lo7":[42,104],"up":[69,16],"up_lo7":[41,85],"v150":[53,53],"v200":[75,16]},"tiktok":{"mid_hi7":[37,41],"mid_lo7":[75,40]},"gfa":{"low":[22,18],"mid_lo7":[67,3],"up":[78,9],"v150":[42,12],"v200":[0,2]}},"salagris":{"meta":{"mid_lo7":[100,1],"up":[0,1]},"google":{"v150":[100,3],"v200":[100,1]},"tiktok":{"mid_hi7":[100,3]}},"all":{"meta":{"low":[67,15],"mid_hi7":[47,81],"mid_lo7":[34,91],"up":[62,64],"v150":[71,51],"v200":[89,18]},"google":{"low":[36,25],"mid_hi7":[43,74],"mid_lo7":[32,168],"up":[63,19],"up_lo7":[39,122],"v150":[49,63],"v200":[72,18]},"tiktok":{"low":[33,6],"mid_hi7":[38,52],"mid_lo7":[62,55],"up":[70,33],"v150":[88,8],"v200":[83,6]},"gfa":{"low":[22,18],"mid_lo7":[67,3],"up":[78,9],"v150":[42,12],"v200":[0,2]}}};
 const RECO_BNAME={granny:'그래니',basetune:'베이스튠',salagris:'샐러그리스'};
 function recoBucket(media,d3,d7){
   if(d3<70) return 'low';
@@ -2324,6 +2324,17 @@ function recoRate(media,d3,d7){
 // 브랜드 표본이 15건 이상이고 공통 기준과 어긋나면 그 브랜드 결과를 따름
 function recoAdjust(rc,media,d3,d7){
   const bk=recoBucket(media,d3,d7), own=(((RECO_BRAND[currentBrand]||{})[media])||{})[bk];
+  const md=window.recoModel;
+  if(md){                       // 매일 07:40 학습 결과: 3일 연속 확인된 방향만 반영
+    const dec=(((md.decisions||{})[currentBrand]||{})[media]||{})[bk], nm=RECO_BNAME[currentBrand]||currentBrand;
+    const note=own?' ['+nm+' 학습 조정: 이 구간 '+own[0]+'% ('+own[1]+'건)]':'';
+    if(dec==='hold'&&rc.act==='증액') rc={label:'유지('+nm+'은 증액 성공 낮음)',act:'유지',pct:0,why:rc.why+note};
+    else if(dec==='watch'&&rc.act!=='지켜보기') rc={label:'지켜보기',act:'지켜보기',pct:0,why:rc.why+note};
+    else if(dec==='cut'&&rc.act!=='감액') rc={label:'감액 검토 -'+RECO_DOWN+'%',act:'감액',pct:-RECO_DOWN,why:rc.why+note};
+    const t=(md.trend||{})[currentBrand];
+    if(t&&t.pauseIncrease&&rc.act==='증액') rc={label:'유지(증액 보류: 전체 효율 하락)',act:'유지',pct:0,why:'브랜드 7일 매출/광고비 '+t.d7.mer+' (직전 7일 '+t.prev7.mer+')'};
+    return rc;
+  }
   if(!own||own[1]<15) return rc;
   const [pct,n]=own, nm=RECO_BNAME[currentBrand]||currentBrand;
   const note=' ['+nm+' 조정: 이 구간 '+pct+'% ('+n+'건)]';
@@ -2335,6 +2346,39 @@ function recoAdjust(rc,media,d3,d7){
   }
   return rc;
 }
+// ── 매일 학습 모델(dailyData/_recoModel) 불러오기 ──
+window.recoModel=null;
+async function loadRecoModel(){
+  try{
+    if(!window._db||!window._auth||!window._auth.currentUser) return;
+    const d=await window._db.collection('dailyData').doc('_recoModel').get();
+    if(!d.exists) return;
+    const m=JSON.parse(d.data().json||'null');
+    if(!m||!m.rates||(window.recoModel&&window.recoModel.updated===m.updated)) return;
+    window.recoModel=m; RECO_BRAND=m.rates;
+    const ae=document.activeElement;
+    if(typeof activeTab!=='undefined'&&activeTab&&document.getElementById('tab-content')&&!(ae&&['INPUT','SELECT','TEXTAREA'].includes(ae.tagName))) renderTable(activeTab);
+  }catch(e){ console.warn('reco model',e); }
+}
+setTimeout(loadRecoModel,3500); setInterval(loadRecoModel,60000);
+function recoLearnHtml(tb){
+  const m=window.recoModel;
+  if(!m) return '<h3>매일 학습</h3><div style="font-size:12px">학습 결과를 아직 불러오지 못함 (고정 기준 사용 중)</div>';
+  const nm=RECO_BNAME[currentBrand]||currentBrand, t=(m.trend||{})[currentBrand];
+  const won=v=>v==null?'–':Math.round(v/10000).toLocaleString('ko-KR')+'만';
+  let h='<h3>매일 학습 ('+m.date+' '+String(m.updated).slice(11,16)+' 갱신)</h3>';
+  if(t) h+=tb([nm+' 전체','일평균 매출(자사몰+쿠팡+스스)','일평균 광고비','매출/광고비'],
+    [['최근 3일',t.d3],['최근 7일',t.d7],['직전 7일',t.prev7]].map(([l,x])=>[l,x?won(x.sales):'–',x?won(x.cost):'–',x?x.mer:'–']))
+    +'<div style="font-size:12px;margin:-10px 0 14px">'+(t.pauseIncrease?'⚠ 증액 보류 중':'증액 보류 아님')+' (7일 매출/광고비가 직전 7일의 85% 미만이면 보류)</div>';
+  const f=m.follow||{}, cell=x=>x?x[0]+'% ('+x[1]+')':'–';
+  h+=tb(['추천 따름 비교 ('+nm+', 3일 뒤 직접ROAS 100%↑)','추천대로 함','추천과 다르게 함'],
+    [['당시 추천 기록(오늘부터 쌓임)',cell(((f.live||{})[currentBrand]||{}).followed),cell(((f.live||{})[currentBrand]||{}).ignored)],
+     ['과거 소급(기준을 만든 데이터라 참고만)',cell(((f.retro||{})[currentBrand]||{}).followed),cell(((f.retro||{})[currentBrand]||{}).ignored)]]);
+  const o=(m.off||{})[currentBrand];
+  if(o) h+=tb(['off 검토 소재','건수'],[['해당 소재(7일에 한 번)',o.flagged],['끈 것',o.off],['안 끄고 7일 뒤 확인',o.keptSeen],['그중 여전히 80% 미만',o.keptBad],['그중 100% 이상 회복',o.keptRecovered]]);
+  return h;
+}
+
 // 트래픽·장바구니: 매출 기준 대신 CPC(최근 3일 vs 7일) 점검
 function recoTrafficEl(media,campName){
   const cpc=root=>{ const c=root&&root[media]&&root[media][campName]; if(!c) return null;
@@ -2463,6 +2507,7 @@ function openRecoGuide(){
      ['70~100% · 7일 100%↓','감액 검토 -20%','감액 검토 -20%','판단 보류'],
      ['100~150%','증액 +15%','7일 120%↑이면 +15%, 아니면 유지','증액 +15%'],
      ['150% 이상','증액 +10% (꺾임 주의)','유지','증액 +10% (꺾임 주의)']])
+   +recoLearnHtml(tb)
    +'<h3>브랜드별 결과 ('+(RECO_BNAME[currentBrand]||'')+')</h3><div style="font-size:11px">브랜드 표본 15건 이상이면 이 결과로 추천을 조정함(증액 50% 미만 → 유지 / 70~100%는 45%↑ 지켜보기, 35% 미만 감액 검토)</div>'
    +tb(['구간','메타','구글','틱톡'],[['3일 70% 미만(감액 후 80%↑)','low'],['70~100%·7일 100%↑(회복)','mid_hi7'],['70~100%·7일 100%↓(회복)','mid_lo7'],['100~150% 증액 성공(구글은 7일120↑)','up'],['150~200%','v150'],['200%↑','v200']]
        .map(([t,k])=>[t].concat(['meta','google','tiktok'].map(m=>{const x=(((RECO_BRAND[currentBrand]||{})[m])||{})[k]; return x?x[0]+'% ('+x[1]+')':'–';}))))
