@@ -16,7 +16,7 @@
      새 배포가 나와도 사용자 조작 없이 자동 갱신된다. -->
 <script>
 (function(){
-  var BUILD = "20261202i";   // 배포 때마다 build.txt와 동일하게 갱신
+  var BUILD = "20261202j";   // 배포 때마다 build.txt와 동일하게 갱신
   function apply(t){
     t = (t||"").trim();
     if(!t || t === BUILD) return;
@@ -624,6 +624,8 @@ tr.row-ad:hover td.dual-cell .dl7 { background:rgba(245,158,11,0.18); }
       <div class="tabs" id="tabs" style="margin-bottom:0;border-bottom:none"></div>
       <div style="display:flex;gap:8px">
         <input class="search-input" id="search-input" type="text" placeholder="캠페인/광고명 검색…" onkeyup="filterAndRender()">
+        <button class="btn btn-ghost" onclick="openBulk()" title="전체 매체 추천을 확인 후 한 번에 적용" style="border-color:var(--accent);color:var(--accent);font-weight:700">⚡ 추천 일괄 적용</button>
+        <button class="btn btn-ghost" onclick="openBulk('current')" title="지금 보고 있는 매체 탭의 추천만 적용">⚡ 이 매체만 적용</button>
         <button class="btn btn-ghost" onclick="openRecoGuide()" title="추천 액션의 기준과 근거 보기">📐 추천 기준·근거</button>
         <button class="btn btn-ghost" id="suggest-toggle" onclick="toggleSuggest()" title="소재 이름 위에 AI 제안(증액/감액/종료) 표시 켜기/끄기">💡 AI 제안 켜기</button>
         <button class="btn btn-ghost" onclick="showReport()">액션 리포트 보기</button>
@@ -2550,7 +2552,7 @@ function applyReco(key,act,to,dataBudget){
     a.action=p.action; a.budgetTo=p.budgetTo;
     if(p.budgetFrom!==undefined) a.budgetFrom=p.budgetFrom;
     if(p.saved!==undefined&&p.saved!==null) a._savedBudgetTo=p.saved; else delete a._savedBudgetTo;
-    delete a.reco; delete a.prev;
+    delete a.reco; delete a.prev; delete a.bulk;
   } else {
     if(!a.reco) a.prev={action:a.action||'',budgetFrom:a.budgetFrom||'',budgetTo:a.budgetTo||'',saved:a._savedBudgetTo||null};
     a.action=act; if(dataBudget>0){ a.budgetFrom=from; a.budgetTo=to; } delete a._savedBudgetTo; a.reco=true;
@@ -2587,6 +2589,106 @@ async function pollInstantLog(){
   }catch(e){}
 }
 setInterval(pollInstantLog,15000); setTimeout(pollInstantLog,4000);
+// ── 추천 일괄 적용 ──────────────────────────────────────────────────
+const BULK_MEDIA={meta:'메타',google:'구글',tiktok:'틱톡'};
+// 추천 칩과 같은 계산으로, 예산이 있는 캠페인·광고세트의 추천 목록을 데이터에서 직접 만듦(접힘·검색과 무관)
+function bulkCollect(only){
+  const out=[]; if(!dualMode||!parsed7) return out;
+  const push=(media,campName,key,label,a3,a7,dataBudget,isSet)=>{
+    if(!a3||!a7||recoExcluded(campName)||!(dataBudget>0)||(a3.cost||0)<RECO_MIN_COST||a3.dRoas==null||a7.dRoas==null) return;
+    const rc=recoAdjust(recoRule(media,a3.dRoas,a7.dRoas),media,a3.dRoas,a7.dRoas);
+    if(!rc.act) return;
+    const from=parseNum(curBudgetMan(key,dataBudget)), to=rc.pct?recoTargetBudget(from,rc.pct):from;
+    if(to==null) return;
+    const a=actions[key]||{}, cur=a.action||'유지', curTo=(a.budgetTo!==''&&a.budgetTo!=null)?parseNum(a.budgetTo):from;
+    if(cur===rc.act&&(!rc.pct||curTo===to)) return;                 // 이미 적용됨
+    if(rc.act==='유지'&&(cur==='유지'||cur==='')&&curTo===from) return;   // 바꿀 것 없음
+    const touched=!a.reco&&((cur!=='유지'&&cur!=='')||curTo!==from);      // 직접 바꿔둔 것
+    const rt=recoRate(media,a3.dRoas,a7.dRoas);
+    out.push({media,key,label,isSet,act:rc.act,from,to,cur,curTo,dataBudget,touched,off:cur==='끄기',d3:Math.round(a3.dRoas),d7:Math.round(a7.dRoas),rate:rt.pct!=null?rt.label+' '+rt.pct+'% ('+rt.n+'건)':''});
+  };
+  ['meta','google','tiktok'].forEach(media=>{
+    if(only&&only!==media) return;
+    const pre=media==='meta'?'meta':media==='google'?'gg':'tk';
+    Object.values(parsed[media]||{}).forEach(camp=>{
+      const ck=pre+'__camp__'+camp.name;
+      const ads=media==='google'?(camp.ads||[]).map(a=>resolveAd(a,'gg__ad__'+camp.name+'__'+a.name))
+        :Object.values(camp.groups||{}).flatMap(g=>g.ads.map(a=>resolveAd(a,pre+'__ad__'+camp.name+'__'+g.name+'__'+a.name)));
+      push(media,camp.name,ck,camp.name,aggAds(ads),agg7(media,camp.name,null),camp.budget,false);
+      if(media!=='google') Object.values(camp.groups||{}).forEach(g=>{
+        push(media,camp.name,pre+'__grp__'+camp.name+'__'+g.name,camp.name+' › '+g.name,
+          aggAds(g.ads.map(a=>resolveAd(a,pre+'__ad__'+camp.name+'__'+g.name+'__'+a.name))),agg7(media,camp.name,g.name),g.budget,true);
+      });
+    });
+  });
+  return out;
+}
+function bulkTodayStr(){ const n=new Date(); return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0'); }
+function bulkClose(){ const m=document.getElementById('bulk-modal'); if(m) m.remove(); }
+function openBulk(only){
+  bulkClose();
+  if(only==='current'){ only=activeTab; if(!BULK_MEDIA[only]){ alert('메타·구글·틱톡 탭에서 눌러줘.'); return; } }
+  if(!dualMode){ alert('3·7일 비교 보기에서만 추천을 적용할 수 있음.'); return; }
+  const list=bulkCollect(only); window._bulkList=list;
+  const done=Object.keys(actions).filter(k=>actions[k]&&actions[k].bulk&&actions[k].reco&&(!only||k.indexOf((only==='meta'?'meta':only==='google'?'gg':'tk')+'__')===0));
+  const date=(document.getElementById('action-date')||{}).value;
+  const title='⚡ 추천 일괄 적용 — '+(only?BULK_MEDIA[only]:'전체 매체')+' ('+(RECO_BNAME[currentBrand]||currentBrand)+')';
+  const rows=list.map((x,i)=>{
+    const lock=x.off, chk=!x.off&&!x.touched;
+    const bud=x.from===x.to?x.from+'만 (그대로)':x.from+' → <b>'+x.to+'</b>만';
+    const tag=(x.off?'<span style="color:var(--red)">내가 끄기로 둠 · 제외</span>':x.touched?'<span style="color:var(--yellow)">직접 바꿔둠('+x.cur+') · 체크하면 덮어씀</span>':'')+(x.isSet?' <span style="color:var(--muted)">세트(미검증)</span>':'');
+    return '<tr><td><input type="checkbox" class="bulk-chk" data-i="'+i+'" '+(chk?'checked':'')+(lock?' disabled':'')+' onchange="bulkSum()"></td><td>'+BULK_MEDIA[x.media]+'</td><td title="'+attrEsc(x.label)+'">'+attrEsc(x.label.length>46?x.label.slice(0,45)+'…':x.label)+'<div style="font-size:10px">'+tag+'</div></td>'
+      +'<td><b>'+x.act+'</b></td><td>'+bud+'</td><td>'+x.d3+'% / '+x.d7+'%</td><td style="font-size:11px;color:var(--muted)">'+x.rate+'</td></tr>';
+  }).join('');
+  const warn=(date&&date!==bulkTodayStr()?'<div style="color:var(--red);font-size:12px;margin:6px 0">⚠ 지금 보는 날짜('+date+')는 오늘이 아님. 이 날짜에 저장되고 자동 반영은 안 될 수 있음.</div>':'')
+    +(currentBrand==='salagris'?'<div style="color:var(--yellow);font-size:12px;margin:6px 0">샐러그리스는 전 브랜드 기준을 씀(미검증).</div>':'');
+  const body=list.length?'<div style="max-height:52vh;overflow:auto;border:1px solid var(--border);border-radius:8px"><table class="bulk-tb" style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr><th><input type="checkbox" onchange="bulkAll(this.checked)"></th><th>매체</th><th>캠페인 · 광고세트</th><th>추천</th><th>예산(만원)</th><th>직접 ROAS 3일/7일</th><th>과거 확률</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
+    :'<div style="font-size:13px;padding:16px 0">새로 적용할 추천이 없음 (이미 적용됐거나 대상 없음).</div>';
+  const m=document.createElement('div'); m.id='bulk-modal';
+  m.style.cssText='position:fixed;inset:0;z-index:9100;background:rgba(0,0,0,.65);display:flex;align-items:flex-start;justify-content:center;padding:40px 12px;overflow:auto';
+  m.innerHTML='<style>#bulk-modal .bulk-tb th,#bulk-modal .bulk-tb td{padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;vertical-align:middle;background:transparent;position:static}#bulk-modal .bulk-tb thead th{position:sticky;top:0;background:var(--surface2)}</style>'
+    +'<div style="background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:12px;padding:18px 20px;max-width:1040px;width:100%">'
+    +'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b style="font-size:15px">'+title+'</b><button class="btn btn-ghost" onclick="bulkClose()">닫기</button></div>'+warn+body
+    +'<div id="bulk-sum" style="font-size:12px;margin:10px 0"></div>'
+    +'<div style="font-size:11px;color:var(--muted);margin-bottom:10px">메타 증액·감액은 다음 00:05에 실제 예산에 반영됨. 구글·틱톡은 기록만 되고 직접 바꿔야 함. 끄기는 일괄 적용에 포함되지 않음.</div>'
+    +'<div style="display:flex;gap:8px;justify-content:flex-end">'+(done.length?'<button class="btn btn-ghost" onclick="bulkUndo(\''+(only||'')+'\')">↩ 일괄 적용 되돌리기 ('+done.length+'건)</button>':'')
+    +(list.length?'<button class="btn" id="bulk-go" style="background:var(--accent);color:#fff;border:none;padding:8px 16px;border-radius:8px;font-weight:700;cursor:pointer" onclick="bulkApply()">적용</button>':'')+'</div></div>';
+  m.addEventListener('click',e=>{ if(e.target===m) m.remove(); });
+  document.body.appendChild(m); bulkSum();
+}
+function bulkPicked(){ return [...document.querySelectorAll('#bulk-modal .bulk-chk')].filter(c=>c.checked&&!c.disabled).map(c=>window._bulkList[+c.dataset.i]); }
+function bulkAll(v){ document.querySelectorAll('#bulk-modal .bulk-chk').forEach(c=>{ if(!c.disabled) c.checked=v; }); bulkSum(); }
+function bulkSum(){
+  const el=document.getElementById('bulk-sum'); if(!el) return;
+  const p=bulkPicked(), n=a=>p.filter(x=>x.act===a).length;
+  const diff=med=>Math.round(p.filter(x=>x.media===med).reduce((s,x)=>s+(x.to-x.curTo),0)*10)/10;
+  el.innerHTML='선택 <b>'+p.length+'건</b> · 증액 '+n('증액')+' · 감액 '+n('감액')+' · 지켜보기 '+n('지켜보기')+' · 유지 '+n('유지')
+    +'<br>하루 예산 변화(만원): '+['meta','google','tiktok'].map(k=>BULK_MEDIA[k]+' '+(diff(k)>0?'+':'')+diff(k)).join(' · ');
+  const b=document.getElementById('bulk-go'); if(b){ b.textContent=p.length+'건 적용'; b.disabled=!p.length; b.style.opacity=p.length?'1':'.5'; }
+}
+function bulkApply(){
+  const p=bulkPicked(); if(!p.length) return;
+  const id=Date.now();
+  p.forEach(x=>{
+    if(!actions[x.key]) actions[x.key]={action:'유지',budgetFrom:String(x.from),budgetTo:String(x.from),memo:''};
+    const a=actions[x.key];
+    if(a.action==='끄기') return;
+    if(!a.reco) a.prev={action:a.action||'',budgetFrom:a.budgetFrom||'',budgetTo:a.budgetTo||'',saved:a._savedBudgetTo||null};
+    a.action=x.act; a.budgetFrom=String(x.from); a.budgetTo=String(x.to); delete a._savedBudgetTo; a.reco=true; a.bulk=id;
+  });
+  bulkClose(); renderTable(activeTab); updateAboRollups(); renderSummary(); triggerAutoSave();
+}
+function bulkUndo(only){
+  const pre=only?(only==='meta'?'meta':only==='google'?'gg':'tk')+'__':'';
+  Object.keys(actions).forEach(k=>{
+    const a=actions[k]; if(!a||!a.bulk||!a.reco||k.indexOf(pre)!==0) return;
+    const v=a.prev||{action:'유지',budgetFrom:a.budgetFrom,budgetTo:a.budgetFrom};
+    a.action=v.action; a.budgetTo=v.budgetTo; if(v.budgetFrom!==undefined) a.budgetFrom=v.budgetFrom;
+    if(v.saved) a._savedBudgetTo=v.saved;
+    delete a.reco; delete a.prev; delete a.bulk;
+  });
+  bulkClose(); renderTable(activeTab); updateAboRollups(); renderSummary(); triggerAutoSave();
+}
 function openRecoGuide(){
   let m=document.getElementById('reco-guide'); if(m){ m.remove(); return; }
   const tb=(h,rows)=>'<table style="width:100%;border-collapse:collapse;font-size:12px;margin:6px 0 16px"><thead><tr>'+h.map(x=>'<th style="border:1px solid var(--border);padding:5px 7px;text-align:left">'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(x=>'<td style="border:1px solid var(--border);padding:5px 7px">'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
