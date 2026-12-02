@@ -16,7 +16,7 @@
      새 배포가 나와도 사용자 조작 없이 자동 갱신된다. -->
 <script>
 (function(){
-  var BUILD = "20261202g";   // 배포 때마다 build.txt와 동일하게 갱신
+  var BUILD = "20261202h";   // 배포 때마다 build.txt와 동일하게 갱신
   function apply(t){
     t = (t||"").trim();
     if(!t || t === BUILD) return;
@@ -2413,6 +2413,10 @@ function liChart(days){
     +'<text x="'+L+'" y="'+(H-6)+'" font-size="10" fill="var(--muted)">'+pts[0].date.slice(5)+'</text><text x="'+(W-R)+'" y="'+(H-6)+'" text-anchor="end" font-size="10" fill="var(--muted)">'+last.date.slice(5)+'</text></svg>'
     +'<div id="li-tip" style="'+liSub+';min-height:16px">점에 마우스를 올리면 그날 값이 나옴</div>';
 }
+function liCampaigns(m,b){
+  const g={}; ((m.recent||{})[b]||[]).forEach(r=>{const k=r[1]+'|'+r[2]; const x=g[k]||(g[k]={media:r[1],name:r[2],n:0,ok:0,sum:0}); x.n++; x.sum+=r[7]; if(r[7]>=100) x.ok++;});
+  return Object.values(g).map(x=>Object.assign(x,{avg:Math.round(x.sum/x.n),rate:Math.round(x.ok/x.n*100)})).sort((a,c)=>c.avg-a.avg);
+}
 function liTip(el,t){ const d=document.getElementById('li-tip'); if(d) d.textContent=t; }
 function buildLearnTab(){
   const m=window.recoModel, b=currentBrand, nm=RECO_BNAME[b]||b;
@@ -2428,7 +2432,11 @@ function buildLearnTab(){
   LI_MEDIA.forEach(([k,mn])=>LI_BK.forEach(([bk,bn,mt])=>{const x=(own[k]||{})[bk]; if(x&&x[1]>=15) cells.push({mn,bn,mt,pct:x[0],n:x[1]});}));
   const up=cells.filter(c=>c.mt==='증액 성공'||(c.mn!=='구글'&&c.mt.indexOf('증액 후')===0)).sort((a,c)=>c.pct-a.pct), weak=cells.filter(c=>c.mt.indexOf('지켜볼')===0).sort((a,c)=>a.pct-c.pct);
   const line=(icon,label,c)=>c?'<div style="font-size:13px;margin:4px 0">'+icon+' <b>'+label+'</b>: '+c.mn+' '+c.bn+' — '+c.mt+' '+c.pct+'% ('+c.n+'건)</div>':'';
-  h+='<div style="'+liCard+'"><b>한눈에</b>'+(line('▲','증액이 가장 잘 먹힌 구간',up[0])+(up.length>1?line('▼','증액이 가장 안 먹힌 구간',up[up.length-1]):'')+line('⚠','지켜봐도 회복이 가장 안 되는 구간',weak[0])||'<div style="'+liSub+'">표본 15건 이상인 구간이 아직 없음</div>')+'</div>';
+  h+='<div style="'+liCard+'"><b>한눈에</b>'+(line('▲','증액이 가장 잘 먹힌 구간',up[0])+(up.length>1?line('▼','증액이 가장 안 먹힌 구간',up[up.length-1]):'')+line('⚠','지켜봐도 회복이 가장 안 되는 구간',weak[0])||(()=>{ const c=liCampaigns(m,b); if(!c.length) return '<div style="'+liSub+'">채점된 기록이 아직 없음</div>';
+    const good=c.filter(x=>x.rate>=80), bad=c.filter(x=>x.rate<=20), nm2=l=>l.map(x=>attrEsc(x.name.split('(')[0])+' '+x.avg+'%').join(', ');
+    return '<div style="'+liSub+';margin:4px 0">구간별 표본이 15건 미만이라 추천은 전 브랜드 기준을 씀. 아래는 캠페인별 최근 기록(3일 뒤 직접 ROAS 평균)</div>'
+      +(good.length?'<div style="font-size:13px;margin:4px 0">▲ <b>100% 이상을 계속 낸 캠페인</b>: '+nm2(good)+'</div>':'')
+      +(bad.length?'<div style="font-size:13px;margin:4px 0">▼ <b>거의 100%를 못 넘긴 캠페인</b>: '+nm2(bad)+'</div>':''); })())+'</div>';
   h+='<div style="'+liCard+'"><b>일별 전체매출 ÷ 광고비</b> <span style="'+liSub+'">자사몰+쿠팡+스마트스토어</span>'+liChart((m.daily||{})[b]||[])+'</div>';
   // 구간별 성공률과 현재 추천 방향
   LI_MEDIA.forEach(([k,mn])=>{
@@ -2448,7 +2456,10 @@ function buildLearnTab(){
   const o=(m.off||{})[b];
   if(o) h+='<div style="'+liCard+'"><b>off 검토 소재</b> <span style="'+liSub+'">7일 직접 ROAS 30% 미만 · 광고비 5만원 이상</span>'
     +liTable(['해당','끈 것','안 끄고 7일 뒤 확인','그중 여전히 80% 미만','그중 100% 이상 회복'],[[o.flagged,o.off,o.keptSeen,o.keptSeen?Math.round(o.keptBad/o.keptSeen*100)+'% ('+o.keptBad+')':'–',o.keptSeen?Math.round(o.keptRecovered/o.keptSeen*100)+'% ('+o.keptRecovered+')':'–']])+'</div>';
-  const rc=(m.recent||{})[b]||[], mname={meta:'메타',google:'구글',tiktok:'틱톡'};
+  const mname={meta:'메타',google:'구글',tiktok:'틱톡'}, cs=liCampaigns(m,b);
+  if(cs.length) h+='<div style="'+liCard+'"><b>캠페인별 최근 성과</b> <span style="'+liSub+'">최근 채점 40건 안 · 같은 캠페인의 연속 날짜라 겹침</span>'
+    +liTable(['매체','캠페인','채점 일수','3일 뒤 100% 이상','3일 뒤 직접 ROAS 평균'],cs.map(x=>[mname[x.media]||x.media,'<span title="'+attrEsc(x.name)+'">'+attrEsc(x.name.slice(0,34))+'</span>',x.n+'일',liBar(x.rate,x.ok+'/'+x.n+' ','var(--accent)').replace(/건<\/span><\/div>$/,'</span></div>'),'<b>'+x.avg+'%</b>']))+'</div>';
+  const rc=(m.recent||{})[b]||[];
   if(rc.length) h+='<div style="'+liCard+'"><b>최근 채점된 액션</b> <span style="'+liSub+'">결과가 확정된 캠페인 40건</span><div style="max-height:360px;overflow:auto">'
     +liTable(['날짜','매체','캠페인','추천','실제','따름','당시 3일','3일 뒤'],rc.map(r=>[r[0].slice(5),mname[r[1]]||r[1],'<span title="'+attrEsc(r[2])+'">'+attrEsc(r[2].slice(0,30))+'</span>',r[3]+(r[8]?'':' <span style="'+liSub+'">(소급)</span>'),r[4],r[5]?'✓ 따름':'✕ 다름',r[6]+'%','<b>'+r[7]+'%</b>']))+'</div></div>';
   const css='<style>.table-wrap-learn table th,.table-wrap-learn table td{background:transparent!important;position:static!important;white-space:normal;text-align:left!important}.table-wrap-learn table tr:hover td{background:var(--surface2)!important}</style>';
