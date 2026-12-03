@@ -16,7 +16,7 @@
      새 배포가 나와도 사용자 조작 없이 자동 갱신된다. -->
 <script>
 (function(){
-  var BUILD = "20261203e";   // 배포 때마다 build.txt와 동일하게 갱신
+  var BUILD = "20261203f";   // 배포 때마다 build.txt와 동일하게 갱신
   function apply(t){
     t = (t||"").trim();
     if(!t || t === BUILD) return;
@@ -2574,16 +2574,25 @@ function recoAdRule(media,age,cost){
   if(age>=9&&cost>=100000) return ['off 검토 · '+age+'일째 매출 0','var(--yellow)','메타 9일↑·10만원↑ 매출 0: 이후 부진 67%(9개). 메타는 끄기 기준이 약함',true];
   return wait;
 }
+// 구글 소재: 7일 광고비 20만원↑ & 직접ROAS 100% 미만 (2026-12-03 사용자 확정). 직접 70%↑ 이면서 플랫폼 500%↑만 지켜봄
+function recoGgPlatRule(age,d7,plat){
+  if(age!=null&&age<6) return ['대기 · '+age+'일째','var(--muted)','소재가 아직 6일 미만',false];
+  if(d7>=70&&plat>=500) return ['지켜보기 · 플랫폼 '+Math.round(plat)+'%','var(--accent)','직접 70~100% & 플랫폼 500%↑: 다음 7일 직접 100%↑ 65%(17개). 직접 70% 또는 플랫폼 500% 아래로 내려가면 끄기',true];
+  if(plat<500) return ['off 검토 · 플랫폼 '+Math.round(plat)+'%','var(--red)','플랫폼 500% 미만: 다음 7일 직접 100%↑ 300~500% 39%(28개)·150~300% 34%(35개). 직접 100~150% 소재는 57%',true];
+  return ['off 검토 · 직접 '+Math.round(d7)+'%','var(--yellow)','직접 70% 미만(사용자 확정 기준). 플랫폼 500%↑인 경우는 표본 3개라 데이터 근거 부족',true];
+}
 function recoAdEl(key,ad7,dd7){
   if(key.indexOf('gfa__')===0) return recoGfaGrpEl(key,ad7,dd7);
   try{
     if(!dualMode||!ad7||!dd7||dd7.dRoas==null||recoExcluded(key.split('__')[2])) return '';
     const cost=ad7.cost||0;
-    if(!(cost>=30000&&dd7.dRoas===0)) return '';
     const media=key.indexOf('gg__')===0?'google':key.indexOf('tk__')===0?'tiktok':'meta';
-    const age=recoAdAge(ad7.name), r=recoAdRule(media,age,cost); if(!r) return '';
+    const age=recoAdAge(ad7.name);
+    const byPlat=media==='google'&&cost>=200000&&dd7.dRoas>0&&dd7.dRoas<100&&ad7.rev!=null;
+    if(!byPlat&&!(cost>=30000&&dd7.dRoas===0)) return '';
+    const r=byPlat?recoGgPlatRule(age,dd7.dRoas,ad7.rev/cost*100):recoAdRule(media,age,cost); if(!r) return '';
     const a=actions[key]||{}; const applied=!!a.reco&&a.action==='지켜보기';
-    const tip='7일 직접매출 0원 · 7일 광고비 '+Math.round(cost/10000)+'만원'+(age!=null?' · 소재 '+age+'일째(이름의 날짜 기준)':'')+'\n근거: '+r[2]+(r[3]?'\n클릭하면 "지켜보기"로 표시. 끄기는 직접 선택':'');
+    const tip=(byPlat?'7일 직접ROAS '+Math.round(dd7.dRoas)+'% · 플랫폼 ROAS '+Math.round(ad7.rev/cost*100)+'%':'7일 직접매출 0원')+' · 7일 광고비 '+Math.round(cost/10000)+'만원'+(age!=null?' · 소재 '+age+'일째(이름의 날짜 기준)':'')+'\n근거: '+r[2]+(r[3]?'\n클릭하면 "지켜보기"로 표시. 끄기는 직접 선택':'');
     return _recoChip(r[0],r[1],tip,r[3]?'applyReco('+JSON.stringify(key)+',"지켜보기","",0)':null,applied);
   }catch(e){ console.warn('reco ad',e); return ''; }
 }
@@ -2766,7 +2775,7 @@ function openRecoGuide(){
    +tb(['항목','근거'],[
      ['감액(3일 70% 미만)','같은 조건에서 3일 뒤 ROAS 상승: 감액 71%(45) vs 유지 73%(341). 회복 효과 없음 → 손실 금액 축소용. -20%는 실제 감액 평균(-21~-27%)을 참고한 값'],
      ['off 검토(소재, 7일 30%↓·5만원↑)','다음 7일도 80% 미만: 42%(106) → 검증 32%(44). 전체 평균 26%/24%. 회복 48~61%. 끄지 말고 검토만']])
-   +'<h3>한계</h3><ul style="font-size:12px;line-height:1.7"><li>베이스튠·그래니 2026-08-15~12-02 기록, 카페24 직접전환 기준. 쿠팡·스마트스토어·간접전환·마진 미반영</li><li>같은 캠페인의 연속 날짜가 겹쳐 실제 독립 표본은 더 적음. 구글·틱톡 검증 표본은 10건 안팎</li><li>여러 조건 중 고른 기준이라 실제 성공률은 더 낮을 수 있음</li><li>소재 off: 직접매출 0원만 대상. 구글 6일 검토·9일 추천 / 틱톡 9일(10만↑)·12일 / 메타 9일(10만↑) 검토. 그 전에는 대기. 날짜는 소재명 기준</li><li>트래픽·장바구니·결제시작(상위퍼널)은 CPC 점검만(가설)이고 직접 ROAS 요약·학습에서 제외, GFA는 매체 전체 예산 추천(7일 직접 ROAS)과 광고그룹 끄기 검토만 안내, 3일 광고비 9만원 미만은 추천 안 함. 샐러그리스·광고세트 적용은 미검증. 해트케는 이 툴에 없음</li><li>추천은 "3·7일 비교" 보기에서만 표시</li><li>증액·감액: 메타 다음 00:05, 구글 캠페인·틱톡 00:15에 실제 예산 반영. 화면의 현재 예산이 툴 기록과 다르면 바꾸지 않고 알림</li><li>끄기: 메타 약 1분, 틱톡·구글 1~3분 안에 실제 일시중지(PC가 켜져 있어야 함, 06:55~09:00 틱톡·구글은 이후 실행). 끄기를 풀면 다시 켜짐. GFA는 직접</li><li>추천 칩의 %는 과거 같은 구간의 3일 뒤 결과 비율. 20건 미만은 표본 적음</li></ul>';
+   +'<h3>한계</h3><ul style="font-size:12px;line-height:1.7"><li>베이스튠·그래니 2026-08-15~12-02 기록, 카페24 직접전환 기준. 쿠팡·스마트스토어·간접전환·마진 미반영</li><li>같은 캠페인의 연속 날짜가 겹쳐 실제 독립 표본은 더 적음. 구글·틱톡 검증 표본은 10건 안팎</li><li>여러 조건 중 고른 기준이라 실제 성공률은 더 낮을 수 있음</li><li>소재 off: 직접매출 0원만 대상. 구글 6일 검토·9일 추천 / 틱톡 9일(10만↑)·12일 / 메타 9일(10만↑) 검토. 그 전에는 대기. 날짜는 소재명 기준</li><li>구글 소재(7일 광고비 20만원↑, 직접 ROAS 0 초과 100% 미만, 6일↑): 직접 70%↑ 이면서 플랫폼 500%↑면 지켜보기, 둘 중 하나라도 아래면 off 검토. 직접 70% 미만 쪽은 데이터 근거 부족</li><li>트래픽·장바구니·결제시작(상위퍼널)은 CPC 점검만(가설)이고 직접 ROAS 요약·학습에서 제외, GFA는 매체 전체 예산 추천(7일 직접 ROAS)과 광고그룹 끄기 검토만 안내, 3일 광고비 9만원 미만은 추천 안 함. 샐러그리스·광고세트 적용은 미검증. 해트케는 이 툴에 없음</li><li>추천은 "3·7일 비교" 보기에서만 표시</li><li>증액·감액: 메타 다음 00:05, 구글 캠페인·틱톡 00:15에 실제 예산 반영. 화면의 현재 예산이 툴 기록과 다르면 바꾸지 않고 알림</li><li>끄기: 메타 약 1분, 틱톡·구글 1~3분 안에 실제 일시중지(PC가 켜져 있어야 함, 06:55~09:00 틱톡·구글은 이후 실행). 끄기를 풀면 다시 켜짐. GFA는 직접</li><li>추천 칩의 %는 과거 같은 구간의 3일 뒤 결과 비율. 20건 미만은 표본 적음</li></ul>';
   m=document.createElement('div'); m.id='reco-guide';
   m.style.cssText='position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.6);display:flex;align-items:flex-start;justify-content:center;padding:40px 12px;overflow:auto';
   m.innerHTML='<div style="background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:12px;padding:20px 22px;max-width:820px;width:100%"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px">📐 추천 액션 기준·근거</b><button class="btn btn-ghost" onclick="openRecoGuide()">닫기</button></div>'+body+'</div>';
