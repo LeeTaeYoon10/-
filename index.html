@@ -2458,6 +2458,24 @@ function buildLearnTab(){
   h+='<div style="'+liCard+'"><b>추천을 따랐을 때 vs 안 따랐을 때</b> <span style="'+liSub+'">3일 뒤 직접 ROAS 100% 이상 비율</span>'
     +liTable(['기록','<span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--accent)"></span> 추천대로 함','<span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--muted)"></span> 다르게 함'],
       cmp.map(([l,v,note])=>[l+'<div style="'+liSub+'">'+note+'</div>',v.followed?liBar(v.followed[0],v.followed[1],'var(--accent)'):'<span style="'+liSub+'">기록 없음</span>',v.ignored?liBar(v.ignored[0],v.ignored[1],'var(--muted)'):'<span style="'+liSub+'">기록 없음</span>']))+'</div>';
+  // 금액 효과: 감액·유지는 ROAS 100% 도달이 아니라 광고비·직접매출 손익으로 평가 (전 브랜드 합산, GFA 제외)
+  const mo=m.money;
+  if(mo&&Object.keys(mo).length){
+    const w=v=>(v>=0?'+':'-')+Math.abs(Math.round(v/10000)).toLocaleString('ko-KR')+'만';
+    const wk=v=>(v>=0?'+':'-')+Math.abs(Math.round(v/1000)).toLocaleString('ko-KR')+'천';
+    const rows=['감액','유지','지켜보기','증액'].filter(k=>mo[k]).map(k=>{
+      const e=mo[k], pc=e.perCase;
+      if(!pc) return [k,e.follow+' / '+e.ignore,'<span style="'+liSub+'">비교 표본 부족('+e.cmp+'건)</span>','','',''];
+      const ci=e.ci90, sure=ci&&(ci[0]>0||ci[1]<0);
+      const col=pc.pl>=0?'var(--green)':'var(--red)';
+      return [k,e.follow+' / '+e.ignore,wk(pc.cost)+'원 · '+wk(pc.direct)+'원','<b style="color:'+col+'">'+wk(pc.pl)+'원</b>',
+        '<b>'+w(e.total)+'원</b>'+(ci?'<div style="'+liSub+'">90% 구간 '+w(ci[0])+' ~ '+w(ci[1])+'</div>':''),
+        sure?'<b>있음</b>':'<span style="'+liSub+'">불확실(0 포함)</span>'];
+    });
+    h+='<div style="'+liCard+'"><b>추천 효과를 금액으로 (손익 = 3일 직접매출 − 3일 광고비 변화)</b> <span style="'+liSub+'">전 브랜드 합산·GFA 제외·3일 간격 · 같은 구간의 안 따른 소재와 맞춰 비교한 차이</span>'
+      +liTable(['추천','따름 / 안따름 (건)','1건당 광고비 · 직접매출','1건당 손익','합계 손익','효과 확실?'],rows)
+      +'<div style="'+liSub+';margin-top:6px">손익이 +면 아낀 광고비가 잃은 매출보다 큼(감액·유지에 맞는 지표). 직접매출(카페24 UTM)만 반영, 간접·쿠팡·스스 제외. 따른 쪽이 광고비 큰 곳이라 조건이 완전히 같진 않음. 증액은 마이너스여도 0을 포함하면 판단 보류</div></div>';
+  }
   const o=(m.off||{})[b];
   if(o) h+='<div style="'+liCard+'"><b>off 검토 소재</b> <span style="'+liSub+'">7일 직접 ROAS 30% 미만 · 광고비 5만원 이상</span>'
     +liTable(['해당','끈 것','안 끄고 7일 뒤 확인','그중 여전히 80% 미만','그중 100% 이상 회복'],[[o.flagged,o.off,o.keptSeen,o.keptSeen?Math.round(o.keptBad/o.keptSeen*100)+'% ('+o.keptBad+')':'–',o.keptSeen?Math.round(o.keptRecovered/o.keptSeen*100)+'% ('+o.keptRecovered+')':'–']])+'</div>';
