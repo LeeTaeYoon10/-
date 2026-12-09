@@ -16,7 +16,7 @@
      새 배포가 나와도 사용자 조작 없이 자동 갱신된다. -->
 <script>
 (function(){
-  var BUILD = "20261209a";   // 배포 때마다 build.txt와 동일하게 갱신
+  var BUILD = "20261209b";   // 배포 때마다 build.txt와 동일하게 갱신
   function apply(t){
     t = (t||"").trim();
     if(!t || t === BUILD) return;
@@ -2533,6 +2533,22 @@ function recoTargetBudget(from,pct){
   if(pct<0 && to<1) to=1;
   return (to===from)?null:to;
 }
+// 유지·감액·증액을 각각 했을 때 '3일 뒤 직접 ROAS 100% 이상' 확률 (매일 학습 모델 byAct). 데이터 없으면 ''
+function recoActRates(media,d3,d7,recAct){
+  const md=window.recoModel; if(!md||!md.byAct) return '';
+  const bk=recoBucket(media,d3,d7), get=b=>((((md.byAct||{})[b]||{})[media])||{})[bk]||{};
+  const own=get(currentBrand), all=get('all'), nm=RECO_BNAME[currentBrand]||currentBrand;
+  const recG=(recAct==='지켜보기'||recAct==='유지')?'유지':recAct;
+  const line=act=>{
+    let x=own[act], src='';
+    if(!x||x[1]<10){ if(all[act]&&all[act][1]>(x?x[1]:0)){ x=all[act]; src=' 전브랜드'; } }
+    const rec=act===recG;
+    const val=!x?'기록 없음':x[1]<5?'– ('+x[1]+'건뿐)':x[0]+'% <span style="color:var(--muted);font-weight:400">('+x[1]+'건'+src+(x[1]<15?'·적음':'')+')</span>';
+    return '<span style="display:block;font-size:9px;white-space:nowrap;'+(rec?'font-weight:700;color:var(--text)':'color:var(--muted)')+'">'+(rec?'▶ ':'　')+act+'하면 '+val+'</span>';
+  };
+  const tip='같은 구간(3일·7일 직접 ROAS)에서 실제로 그 액션을 했던 과거 캠페인 중, 3일 뒤 직접 ROAS가 100% 이상이 된 비율. 기본 '+nm+', 10건 미만이면 전 브랜드. 감액은 ROAS보다 손익으로 봐야 해서 참고. ▶ 는 추천 액션';
+  return '<span title="'+attrEsc(tip)+'" style="display:block;margin-top:2px"><span style="display:block;font-size:9px;color:var(--muted);white-space:nowrap">3일 뒤 100% 넘을 확률</span>'+line('유지')+line('감액')+line('증액')+'</span>';
+}
 function _recoCmp(key,recAct){
   if(!recAct) return '';
   const mine=(actions[key]&&actions[key].action)||'';
@@ -2565,7 +2581,7 @@ function recoEl(media,campName,key,a3,a7,dataBudget,isSet){
     const click=(rc.act&&to!=null)?'applyReco('+JSON.stringify(key)+','+JSON.stringify(rc.act)+','+JSON.stringify(String(to))+','+(dataBudget||0)+')':null;
     const sub='<span style="display:block;font-size:9px;color:var(--muted);white-space:nowrap">3일 '+Math.round(d3)+'% · 7일 '+Math.round(d7)+'%'+(currentBrand==='salagris'?' · 미검증':'')+(isSet?' · 세트 참고':'')+'</span>';
     const rate='<span style="display:block;font-size:9px;font-weight:700;white-space:nowrap;color:'+color+'">'+rt.label+' '+rt.pct+'% <span style="color:var(--muted);font-weight:400">('+rt.src+' '+rt.n+'건'+(rt.n<20?'·표본 적음':'')+')</span></span>';
-    return _recoChip(rc.label,color,title,click,applied)+rate+_recoCmp(key,rc.act)+sub;
+    return _recoChip(rc.label,color,title,click,applied)+(recoActRates(media,d3,d7,rc.act)||rate)+_recoCmp(key,rc.act)+sub;
   }catch(e){ console.warn('reco',e); return ''; }
 }
 function recoAdAge(name){            // 소재명 속 날짜(YYMMDD) 기준 경과일. 못 읽으면 null
