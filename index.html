@@ -16,7 +16,7 @@
      새 배포가 나와도 사용자 조작 없이 자동 갱신된다. -->
 <script>
 (function(){
-  var BUILD = "20261211a";   // 배포 때마다 build.txt와 동일하게 갱신
+  var BUILD = "20261211b";   // 배포 때마다 build.txt와 동일하게 갱신
   function apply(t){
     t = (t||"").trim();
     if(!t || t === BUILD) return;
@@ -1891,7 +1891,14 @@ function adSuggestChip(ad, ad7, aKey){
     return wrap(`${arrow} ${dir} ${sign}${pct}%${wonTxt}`, col);
   }catch(e){ return ''; }
 }
-function adRowCells(ad, ad7, aKey, nameStyle){
+function adRowCells(ad, ad7, aKey, nameStyle, nameOnly){
+  // 1세트 1소재(소재 성과=세트 성과)면 소재 행은 이름만, 성과는 세트 행에만 표기
+  if(nameOnly){
+    const full = adRowCells(ad, ad7, aKey, nameStyle, false);
+    const n = (full.match(/<td/g)||[]).length;
+    const i = full.indexOf('</td>')+5;
+    return full.slice(0,i) + '<td></td>'.repeat(Math.max(0,n-1));
+  }
   // 메타·틱톡: 담기당 비용 / 구글: CTR
   const midCell = (aKey.indexOf('meta__')===0||aKey.indexOf('tk__')===0)
     ? `<td>${fmtW(atcCostOf(ad))}</td>`
@@ -1969,7 +1976,7 @@ function buildMetaTable(){
         if (!shouldShowRow(camp.name, grp.name, ad.name)) return;
 
         const ad7=find7Ad('meta',camp.name,grp.name,ad.name);
-        rows+=`<tr class="row-ad" data-camp="${cId}" data-grp="${gId}" ${adHide}>${adRowCells(ad,ad7,aKey,'')}</tr>`;
+        rows+=`<tr class="row-ad" data-camp="${cId}" data-grp="${gId}" ${adHide}>${adRowCells(ad,ad7,aKey,'',grp.ads.length===1)}</tr>`;
       });
     });
   });
