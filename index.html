@@ -16,7 +16,7 @@
      새 배포가 나와도 사용자 조작 없이 자동 갱신된다. -->
 <script>
 (function(){
-  var BUILD = "20261213a";   // 배포 때마다 build.txt와 동일하게 갱신
+  var BUILD="20261213b";   // 배포 때마다 build.txt와 동일하게 갱신
   function apply(t){
     t = (t||"").trim();
     if(!t || t === BUILD) return;
@@ -2294,9 +2294,28 @@ function directEl(ad,key){
 const RECO_MIN_COST = 90000;      // 최근 3일 광고비가 이 미만이면 추천 안 함(분석 대상 밖)
 const RECO_UP = 15, RECO_UP_HIGH = 10, RECO_DOWN = 20;
 function recoExcluded(name){ return /(^|[_(])(trf|atc|ic)(_|\))|트래픽|장바구니|결제시작/i.test(name||''); }   // 상위퍼널(트래픽·장바구니·결제시작)
+// 브랜드별 '성공' 직접 ROAS(%). 매일 학습(learn_actions.TARGET)과 같은 값을 씀
+const RECO_TARGET={basetune:115};
+function recoTgt(){ const md=window.recoModel; return ((md&&md.targets)||RECO_TARGET)[currentBrand]||100; }
+function recoAllKey(){ const t=recoTgt(); return t===100?'all':'all@'+t; }
 function recoRule(media, d3, d7){
   const r=(label,act,pct,why)=>({label,act,pct,why});
-  const g=media==='google', t=media==='tiktok';
+  const g=media==='google', t=media==='tiktok', T=recoTgt();
+  if(T!==100){                       // 목표가 100%가 아닌 브랜드: 구간 경계를 목표로 옮기고, 과거 수치는 학습 모델 것을 씀
+    const why='목표 직접ROAS '+T+'% 기준';
+    if(d3<70) return r('감액 -'+RECO_DOWN+'%','감액',-RECO_DOWN,why+' · 3일 70% 미만');
+    if(d3<T){
+      if(d7>=T) return r('지켜보기','지켜보기',0,why+' · 3일은 미달, 7일은 달성');
+      if(t) return r('판단 보류',null,0,why+' · 3일·7일 모두 미달(틱톡 표본 적음)');
+      return r('감액 검토 -'+RECO_DOWN+'%','감액',-RECO_DOWN,why+' · 3일·7일 모두 미달');
+    }
+    if(d3<150){
+      if(g&&d7<Math.max(120,T)) return r('유지','유지',0,why+' · 구글은 7일 120% 미만이면 증액 안 함');
+      return r('증액 +'+RECO_UP+'%','증액',RECO_UP,why+' · 3일 달성');
+    }
+    if(g) return r('유지','유지',0,why+' · 구글 150% 이상은 유지');
+    return r('증액 +'+RECO_UP_HIGH+'%(꺾임 주의)','증액',RECO_UP_HIGH,why+' · 3일 150% 이상');
+  }
   if(d3<70) return r('감액 -'+RECO_DOWN+'%','감액',-RECO_DOWN,'3일 70% 미만. 손실 축소용(ROAS 회복 효과는 입증 안 됨). 감액 뒤 80% 이상 회복 44%');
   if(d3<100){
     if(d7>=100){
@@ -2321,16 +2340,17 @@ let RECO_BRAND={"granny":{"meta":{"low":[75,4],"mid_hi7":[42,24],"mid_lo7":[31,4
 const RECO_BNAME={granny:'그래니',basetune:'베이스튠',salagris:'샐러그리스'};
 function recoBucket(media,d3,d7){
   if(d3<70) return 'low';
-  if(d3<100) return d7>=100?'mid_hi7':'mid_lo7';
+  const T=recoTgt();
+  if(d3<T) return d7>=T?'mid_hi7':'mid_lo7';
   if(d3<150) return media==='google'?(d7>=120?'up':'up_lo7'):'up';
   return d3<200?'v150':'v200';
 }
 function recoRate(media,d3,d7){
-  const bk=recoBucket(media,d3,d7), g=media==='google';
-  const label= bk==='low'?'감액 후 80%↑ 회복' : bk==='mid_hi7'?'3일 뒤 100% 회복' : bk==='mid_lo7'?'그냥 두면 100% 회복'
-    : bk==='up'?'증액 성공' : (bk==='up_lo7'||g)?'유지 시 100%↑' : '증액 후 100%↑';
+  const bk=recoBucket(media,d3,d7), g=media==='google', T=recoTgt();
+  const label= bk==='low'?'감액 후 80%↑ 회복' : bk==='mid_hi7'?'3일 뒤 '+T+'% 회복' : bk==='mid_lo7'?'그냥 두면 '+T+'% 회복'
+    : bk==='up'?'증액 성공' : (bk==='up_lo7'||g)?'유지 시 '+T+'%↑' : '증액 후 '+T+'%↑';
   const get=b=>(((RECO_BRAND[b]||{})[media])||{})[bk];
-  const own=get(currentBrand), all=get('all');
+  const own=get(currentBrand), all=get(recoAllKey());
   if(own&&own[1]>=10) return {label,pct:own[0],n:own[1],src:RECO_BNAME[currentBrand]||currentBrand};
   if(all) return {label,pct:all[0],n:all[1],src:'전 브랜드'};
   return {label,pct:null,n:0,src:''};
@@ -2385,11 +2405,11 @@ function recoLearnHtml(tb){
     [['최근 3일',t.d3],['최근 7일',t.d7],['직전 7일',t.prev7]].map(([l,x])=>[l,x?won(x.sales):'–',x?won(x.cost):'–',x?x.mer:'–']))
     +'<div style="font-size:12px;margin:-10px 0 14px">'+(t.pauseIncrease?'⚠ 증액 보류 중':'증액 보류 아님')+' (7일 매출/광고비가 직전 7일의 85% 미만이면 보류)</div>';
   const f=m.follow||{}, cell=x=>x?x[0]+'% ('+x[1]+')':'–';
-  h+=tb(['추천 따름 비교 ('+nm+', 3일 뒤 직접ROAS 100%↑)','추천대로 함','추천과 다르게 함'],
+  h+=tb(['추천 따름 비교 ('+nm+', 3일 뒤 직접ROAS '+recoTgt()+'%↑)','추천대로 함','추천과 다르게 함'],
     [['당시 추천 기록(오늘부터 쌓임)',cell(((f.live||{})[currentBrand]||{}).followed),cell(((f.live||{})[currentBrand]||{}).ignored)],
      ['과거 소급(기준을 만든 데이터라 참고만)',cell(((f.retro||{})[currentBrand]||{}).followed),cell(((f.retro||{})[currentBrand]||{}).ignored)]]);
   const o=(m.off||{})[currentBrand];
-  if(o) h+=tb(['off 검토 소재','건수'],[['해당 소재(7일에 한 번)',o.flagged],['끈 것',o.off],['안 끄고 7일 뒤 확인',o.keptSeen],['그중 여전히 80% 미만',o.keptBad],['그중 100% 이상 회복',o.keptRecovered]]);
+  if(o) h+=tb(['off 검토 소재','건수'],[['해당 소재(7일에 한 번)',o.flagged],['끈 것',o.off],['안 끄고 7일 뒤 확인',o.keptSeen],['그중 여전히 80% 미만',o.keptBad],['그중 '+recoTgt()+'% 이상 회복',o.keptRecovered]]);
   return h;
 }
 
@@ -2397,6 +2417,7 @@ function recoLearnHtml(tb){
 const LI_MEDIA=[['meta','메타'],['google','구글'],['tiktok','틱톡']];
 const LI_BK=[['low','3일 70% 미만','감액 후 80%↑ 회복'],['mid_hi7','70~100% · 7일 100%↑','지켜볼 때 100% 회복'],['mid_lo7','70~100% · 7일 100%↓','지켜볼 때 100% 회복'],
   ['up','100~150% (구글은 7일 120↑)','증액 성공'],['up_lo7','구글 100~150% · 7일 120↓','유지 시 100%↑'],['v150','150~200%','증액 후(구글은 유지 시) 100%↑'],['v200','200% 이상','증액 후(구글은 유지 시) 100%↑']];
+const liT=x=>{const T=recoTgt(); return T===100?x:x.replace(/70~100%/g,'70~'+T+'%').replace(/100~150%/g,T+'~150%').replace(/100%/g,T+'%');};
 const LI_DEC={hold:'증액 → 유지',watch:'지켜보기',cut:'감액 검토'};
 const liCard='background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin-bottom:14px';
 const liSub='font-size:11px;color:var(--muted)';
@@ -2426,7 +2447,7 @@ function liChart(days){
     +'<div id="li-tip" style="'+liSub+';min-height:16px">점에 마우스를 올리면 그날 값이 나옴</div>';
 }
 function liCampaigns(m,b){
-  const g={}; ((m.recent||{})[b]||[]).forEach(r=>{const k=r[1]+'|'+r[2]; const x=g[k]||(g[k]={media:r[1],name:r[2],n:0,ok:0,sum:0}); x.n++; x.sum+=r[7]; if(r[7]>=100) x.ok++;});
+  const g={}; ((m.recent||{})[b]||[]).forEach(r=>{const k=r[1]+'|'+r[2]; const x=g[k]||(g[k]={media:r[1],name:r[2],n:0,ok:0,sum:0}); x.n++; x.sum+=r[7]; if(r[7]>=recoTgt()) x.ok++;});
   return Object.values(g).map(x=>Object.assign(x,{avg:Math.round(x.sum/x.n),rate:Math.round(x.ok/x.n*100)})).sort((a,c)=>c.avg-a.avg);
 }
 function liTip(el,t){ const d=document.getElementById('li-tip'); if(d) d.textContent=t; }
@@ -2441,14 +2462,14 @@ function buildLearnTab(){
     +tile('증액 추천',t.pauseIncrease?'⚠ 보류 중':'✓ 정상','7일 값이 직전 7일의 85% 미만이면 보류',t.pauseIncrease?'var(--red)':'')+'</div>';
   // 한눈 요약
   const own=RECO_BRAND[b]||{}, cells=[];
-  LI_MEDIA.forEach(([k,mn])=>LI_BK.forEach(([bk,bn,mt])=>{const x=(own[k]||{})[bk]; if(x&&x[1]>=15) cells.push({mn,bn,mt,pct:x[0],n:x[1]});}));
+  LI_MEDIA.forEach(([k,mn])=>LI_BK.forEach(([bk,bn,mt])=>{const x=(own[k]||{})[bk]; if(x&&x[1]>=15) cells.push({mn,bn:liT(bn),mt:liT(mt),pct:x[0],n:x[1]});}));
   const up=cells.filter(c=>c.mt==='증액 성공'||(c.mn!=='구글'&&c.mt.indexOf('증액 후')===0)).sort((a,c)=>c.pct-a.pct), weak=cells.filter(c=>c.mt.indexOf('지켜볼')===0).sort((a,c)=>a.pct-c.pct);
   const line=(icon,label,c)=>c?'<div style="font-size:13px;margin:4px 0">'+icon+' <b>'+label+'</b>: '+c.mn+' '+c.bn+' — '+c.mt+' '+c.pct+'% ('+c.n+'건)</div>':'';
   h+='<div style="'+liCard+'"><b>한눈에</b>'+(line('▲','증액이 가장 잘 먹힌 구간',up[0])+(up.length>1?line('▼','증액이 가장 안 먹힌 구간',up[up.length-1]):'')+line('⚠','지켜봐도 회복이 가장 안 되는 구간',weak[0])||(()=>{ const c=liCampaigns(m,b); if(!c.length) return '<div style="'+liSub+'">채점된 기록이 아직 없음</div>';
     const good=c.filter(x=>x.rate>=80), bad=c.filter(x=>x.rate<=20), nm2=l=>l.map(x=>attrEsc(x.name.split('(')[0])+' '+x.avg+'%').join(', ');
     return '<div style="'+liSub+';margin:4px 0">구간별 표본이 15건 미만이라 추천은 전 브랜드 기준을 씀. 아래는 캠페인별 최근 기록(3일 뒤 직접 ROAS 평균)</div>'
-      +(good.length?'<div style="font-size:13px;margin:4px 0">▲ <b>100% 이상을 계속 낸 캠페인</b>: '+nm2(good)+'</div>':'')
-      +(bad.length?'<div style="font-size:13px;margin:4px 0">▼ <b>거의 100%를 못 넘긴 캠페인</b>: '+nm2(bad)+'</div>':''); })())+'</div>';
+      +(good.length?'<div style="font-size:13px;margin:4px 0">▲ <b>'+recoTgt()+'% 이상을 계속 낸 캠페인</b>: '+nm2(good)+'</div>':'')
+      +(bad.length?'<div style="font-size:13px;margin:4px 0">▼ <b>거의 '+recoTgt()+'%를 못 넘긴 캠페인</b>: '+nm2(bad)+'</div>':''); })())+'</div>';
   h+='<div style="'+liCard+'"><b>일별 전체매출 ÷ 광고비</b> <span style="'+liSub+'">자사몰+쿠팡+스마트스토어</span>'+liChart((m.daily||{})[b]||[])+'</div>';
   // 구간별 성공률과 현재 추천 방향
   LI_MEDIA.forEach(([k,mn])=>{
@@ -2457,12 +2478,12 @@ function buildLearnTab(){
       const pend=st&&st.cand!==st.eff?'<div style="'+liSub+'">'+(LI_DEC[st.cand]||'공통 기준')+' 후보 '+st.days+'/3일</div>':'';
       const prev=(m.history||[]).slice(0,-1).slice(-7)[0]; const pv=prev&&((prev[1][b]||{})[k]||{})[bk];
       const diff=(pv==null)?'<span style="'+liSub+'">이력 쌓는 중</span>':(x[0]-pv>0?'▲ ':x[0]-pv<0?'▼ ':'– ')+Math.abs(x[0]-pv)+'%p <span style="'+liSub+'">('+prev[0].slice(5)+' 대비)</span>';
-      return [bn+'<div style="'+liSub+'">'+mt+'</div>',liBar(x[0],x[1],x[1]<15?'var(--muted)':'var(--accent)'),x[1]<15?'<span style="'+liSub+'">표본 적음</span>':diff,(dec?'<b>'+LI_DEC[dec]+'</b>':'공통 기준')+pend];}).filter(Boolean);
+      return [liT(bn)+'<div style="'+liSub+'">'+liT(mt)+'</div>',liBar(x[0],x[1],x[1]<15?'var(--muted)':'var(--accent)'),x[1]<15?'<span style="'+liSub+'">표본 적음</span>':diff,(dec?'<b>'+LI_DEC[dec]+'</b>':'공통 기준')+pend];}).filter(Boolean);
     if(rows.length) h+='<div style="'+liCard+'"><b>'+mn+' 구간별 확률</b> <span style="'+liSub+'">최근 3일 직접 ROAS 기준 · 회색은 15건 미만</span>'+liTable(['구간','확률 · 표본','변화','현재 추천 방향'],rows)+'</div>';
   });
   // 따름 비교
   const f=m.follow||{}, cmp=[['당시 추천 기록',((f.live||{})[b])||{},'12/03부터 쌓임. 결과 확정까지 3일'],['과거 소급',((f.retro||{})[b])||{},'기준을 만든 데이터라 효과의 증거는 아님']];
-  h+='<div style="'+liCard+'"><b>추천을 따랐을 때 vs 안 따랐을 때</b> <span style="'+liSub+'">3일 뒤 직접 ROAS 100% 이상 비율</span>'
+  h+='<div style="'+liCard+'"><b>추천을 따랐을 때 vs 안 따랐을 때</b> <span style="'+liSub+'">3일 뒤 직접 ROAS '+recoTgt()+'% 이상 비율</span>'
     +liTable(['기록','<span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--accent)"></span> 추천대로 함','<span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--muted)"></span> 다르게 함'],
       cmp.map(([l,v,note])=>[l+'<div style="'+liSub+'">'+note+'</div>',v.followed?liBar(v.followed[0],v.followed[1],'var(--accent)'):'<span style="'+liSub+'">기록 없음</span>',v.ignored?liBar(v.ignored[0],v.ignored[1],'var(--muted)'):'<span style="'+liSub+'">기록 없음</span>']))+'</div>';
   // 금액 효과: 감액·유지는 ROAS 100% 도달이 아니라 광고비·직접매출 손익으로 평가 (전 브랜드 합산, GFA 제외)
@@ -2485,10 +2506,10 @@ function buildLearnTab(){
   }
   const o=(m.off||{})[b];
   if(o) h+='<div style="'+liCard+'"><b>off 검토 소재</b> <span style="'+liSub+'">7일 직접 ROAS 30% 미만 · 광고비 5만원 이상</span>'
-    +liTable(['해당','끈 것','안 끄고 7일 뒤 확인','그중 여전히 80% 미만','그중 100% 이상 회복'],[[o.flagged,o.off,o.keptSeen,o.keptSeen?Math.round(o.keptBad/o.keptSeen*100)+'% ('+o.keptBad+')':'–',o.keptSeen?Math.round(o.keptRecovered/o.keptSeen*100)+'% ('+o.keptRecovered+')':'–']])+'</div>';
+    +liTable(['해당','끈 것','안 끄고 7일 뒤 확인','그중 여전히 80% 미만','그중 '+recoTgt()+'% 이상 회복'],[[o.flagged,o.off,o.keptSeen,o.keptSeen?Math.round(o.keptBad/o.keptSeen*100)+'% ('+o.keptBad+')':'–',o.keptSeen?Math.round(o.keptRecovered/o.keptSeen*100)+'% ('+o.keptRecovered+')':'–']])+'</div>';
   const mname={meta:'메타',google:'구글',tiktok:'틱톡'}, cs=liCampaigns(m,b);
   if(cs.length) h+='<div style="'+liCard+'"><b>캠페인별 최근 성과</b> <span style="'+liSub+'">최근 채점 40건 안 · 같은 캠페인의 연속 날짜라 겹침</span>'
-    +liTable(['매체','캠페인','채점 일수','3일 뒤 100% 이상','3일 뒤 직접 ROAS 평균'],cs.map(x=>[mname[x.media]||x.media,'<span title="'+attrEsc(x.name)+'">'+attrEsc(x.name.slice(0,34))+'</span>',x.n+'일',liBar(x.rate,x.ok+'/'+x.n+' ','var(--accent)').replace(/건<\/span><\/div>$/,'</span></div>'),'<b>'+x.avg+'%</b>']))+'</div>';
+    +liTable(['매체','캠페인','채점 일수','3일 뒤 '+recoTgt()+'% 이상','3일 뒤 직접 ROAS 평균'],cs.map(x=>[mname[x.media]||x.media,'<span title="'+attrEsc(x.name)+'">'+attrEsc(x.name.slice(0,34))+'</span>',x.n+'일',liBar(x.rate,x.ok+'/'+x.n+' ','var(--accent)').replace(/건<\/span><\/div>$/,'</span></div>'),'<b>'+x.avg+'%</b>']))+'</div>';
   const rc=(m.recent||{})[b]||[];
   if(rc.length) h+='<div style="'+liCard+'"><b>최근 채점된 액션</b> <span style="'+liSub+'">결과가 확정된 캠페인 40건</span><div style="max-height:360px;overflow:auto">'
     +liTable(['날짜','매체','캠페인','추천','실제','따름','당시 3일','3일 뒤'],rc.map(r=>[r[0].slice(5),mname[r[1]]||r[1],'<span title="'+attrEsc(r[2])+'">'+attrEsc(r[2].slice(0,30))+'</span>',r[3]+(r[8]?'':' <span style="'+liSub+'">(소급)</span>'),r[4],r[5]?'✓ 따름':'✕ 다름',r[6]+'%','<b>'+r[7]+'%</b>']))+'</div></div>';
@@ -2544,7 +2565,7 @@ function recoTargetBudget(from,pct){
 function recoActRates(media,d3,d7,recAct){
   const md=window.recoModel; if(!md||!md.byAct) return '';
   const bk=recoBucket(media,d3,d7), get=b=>((((md.byAct||{})[b]||{})[media])||{})[bk]||{};
-  const own=get(currentBrand), all=get('all'), nm=RECO_BNAME[currentBrand]||currentBrand;
+  const own=get(currentBrand), all=get(recoAllKey()), nm=RECO_BNAME[currentBrand]||currentBrand;
   const recG=(recAct==='지켜보기'||recAct==='유지')?'유지':recAct;
   const line=act=>{
     let x=own[act], src='';
@@ -2553,8 +2574,8 @@ function recoActRates(media,d3,d7,recAct){
     const val=!x?'기록 없음':x[1]<5?'– ('+x[1]+'건뿐)':x[0]+'% <span style="color:var(--muted);font-weight:400">('+x[1]+'건'+src+(x[1]<15?'·적음':'')+')</span>';
     return '<span style="display:block;font-size:9px;white-space:nowrap;'+(rec?'font-weight:700;color:var(--text)':'color:var(--muted)')+'">'+(rec?'▶ ':'　')+act+'하면 '+val+'</span>';
   };
-  const tip='같은 구간(3일·7일 직접 ROAS)에서 실제로 그 액션을 했던 과거 캠페인 중, 3일 뒤 직접 ROAS가 100% 이상이 된 비율. 기본 '+nm+', 10건 미만이면 전 브랜드. 감액은 ROAS보다 손익으로 봐야 해서 참고. ▶ 는 추천 액션';
-  return '<span title="'+attrEsc(tip)+'" style="display:block;margin-top:2px"><span style="display:block;font-size:9px;color:var(--muted);white-space:nowrap">3일 뒤 100% 넘을 확률</span>'+line('유지')+line('감액')+line('증액')+'</span>';
+  const tip='같은 구간(3일·7일 직접 ROAS)에서 실제로 그 액션을 했던 과거 캠페인 중, 3일 뒤 직접 ROAS가 '+recoTgt()+'% 이상이 된 비율. 기본 '+nm+', 10건 미만이면 전 브랜드. 감액은 ROAS보다 손익으로 봐야 해서 참고. ▶ 는 추천 액션';
+  return '<span title="'+attrEsc(tip)+'" style="display:block;margin-top:2px"><span style="display:block;font-size:9px;color:var(--muted);white-space:nowrap">3일 뒤 '+recoTgt()+'% 넘을 확률</span>'+line('유지')+line('감액')+line('증액')+'</span>';
 }
 function _recoCmp(key,recAct){
   if(!recAct) return '';
@@ -2629,7 +2650,7 @@ function recoAdEl(key,ad7,dd7){
     const cost=ad7.cost||0;
     const media=key.indexOf('gg__')===0?'google':key.indexOf('tk__')===0?'tiktok':'meta';
     const age=recoAdAge(ad7.name);
-    const byPlat=media==='google'&&cost>=200000&&dd7.dRoas>0&&dd7.dRoas<100&&ad7.rev!=null;
+    const byPlat=media==='google'&&cost>=200000&&dd7.dRoas>0&&dd7.dRoas<recoTgt()&&ad7.rev!=null;
     if(!byPlat&&!(cost>=30000&&dd7.dRoas===0)) return '';
     const r=byPlat?recoGgPlatRule(age,dd7.dRoas,ad7.rev/cost*100):recoAdRule(media,age,cost); if(!r) return '';
     const a=actions[key]||{}; const applied=!!a.reco&&a.action==='지켜보기';
@@ -2788,6 +2809,7 @@ function openRecoGuide(){
   let m=document.getElementById('reco-guide'); if(m){ m.remove(); return; }
   const tb=(h,rows)=>'<table style="width:100%;border-collapse:collapse;font-size:12px;margin:6px 0 16px"><thead><tr>'+h.map(x=>'<th style="border:1px solid var(--border);padding:5px 7px;text-align:left">'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(x=>'<td style="border:1px solid var(--border);padding:5px 7px">'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
   const body='<h3>추천 기준</h3>'
+   +(recoTgt()!==100?'<div style="font-size:12px;font-weight:700;margin-bottom:4px">'+(RECO_BNAME[currentBrand]||'')+' 성공 기준은 직접ROAS '+recoTgt()+'%: 아래 표의 100% 경계를 '+recoTgt()+'%로 읽음. 「증액 근거」 표는 100% 기준의 과거 수치</div>':'')
    +tb(['3일 직접ROAS','메타','구글','틱톡'],[
      ['70% 미만','감액 -20%','감액 -20%','감액 -20%'],
      ['70~100% · 7일 100%↑','지켜보기','지켜보기(3일 뒤 재확인)','지켜보기'],
@@ -2797,7 +2819,7 @@ function openRecoGuide(){
    +recoLearnHtml(tb)
    +'<h3>브랜드별 결과 ('+(RECO_BNAME[currentBrand]||'')+')</h3><div style="font-size:11px">브랜드 표본 15건 이상이면 이 결과로 추천을 조정함(증액 50% 미만 → 유지 / 70~100%는 45%↑ 지켜보기, 35% 미만 감액 검토)</div>'
    +tb(['구간','메타','구글','틱톡'],[['3일 70% 미만(감액 후 80%↑)','low'],['70~100%·7일 100%↑(회복)','mid_hi7'],['70~100%·7일 100%↓(회복)','mid_lo7'],['100~150% 증액 성공(구글은 7일120↑)','up'],['150~200%','v150'],['200%↑','v200']]
-       .map(([t,k])=>[t].concat(['meta','google','tiktok'].map(m=>{const x=(((RECO_BRAND[currentBrand]||{})[m])||{})[k]; return x?x[0]+'% ('+x[1]+')':'–';}))))
+       .map(([t,k])=>[liT(t)].concat(['meta','google','tiktok'].map(m=>{const x=(((RECO_BRAND[currentBrand]||{})[m])||{})[k]; return x?x[0]+'% ('+x[1]+')':'–';}))))
    +'<h3>증액 근거</h3><div style="font-size:11px">성공 = 3일 뒤 직접ROAS 100% 이상 + 직전 대비 -30% 이내</div>'
    +tb(['매체','조건','성공률(건)','매체 전체 증액','10/20 이후 검증'],[
      ['메타','3일 100~150%','63% (63)','53% (137)','56% (18) / 전체 47%'],
