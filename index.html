@@ -16,7 +16,7 @@
      새 배포가 나와도 사용자 조작 없이 자동 갱신된다. -->
 <script>
 (function(){
-  var BUILD="20261216a";   // 배포 때마다 build.txt와 동일하게 갱신
+  var BUILD="20261216b";   // 배포 때마다 build.txt와 동일하게 갱신
   function apply(t){
     t = (t||"").trim();
     if(!t || t === BUILD) return;
@@ -1414,8 +1414,10 @@ function parseTikTokXLSX(file){
           const grpBudgetRaw=String(r['Ad Group Budget']||r['광고 그룹 예산']||'').trim();
           const grpBudget=/^\d/.test(grpBudgetRaw)?parseNum(grpBudgetRaw):0;
           const cost=parseNum(r['지출']||r['비용']||r['지출 금액']||r['소비 금액']||r['Cost']||r['Spend']);
-          const cpa=parseNum(r['전환당 비용']||r['결과당 비용']||r['전환 시간별 전환당 비용']||r['구매당 비용(웹사이트)']||r['Cost per conversion by conversion time']);
-          const conv=parseNum(r['구매 수(웹사이트)']||r['전환수']||r['결과']||r['Purchases (website)']);
+          // 트래픽(trf)·장바구니(atc) 목적 캠페인은 '구매 수'에 전환 이벤트가 아닌 값이 섞여 부풀려짐 → 구매 지표 0 처리
+          const _nonPurch=/\((?:asc_)?(?:trf|atc)_/i.test(camp);
+          const cpa=_nonPurch?0:parseNum(r['전환당 비용']||r['결과당 비용']||r['전환 시간별 전환당 비용']||r['구매당 비용(웹사이트)']||r['Cost per conversion by conversion time']);
+          const conv=_nonPurch?0:parseNum(r['구매 수(웹사이트)']||r['전환수']||r['결과']||r['Purchases (website)']);
           const rev=parseNum(r['구매 금액(웹사이트)']||r['전환 가치']||r['매출']||r['Purchase value (website)']);
           const roasRaw=parseNum(r['결제 완료 ROAS(웹사이트)']||r['구매 ROAS(웹사이트)']||r['ROAS']||r['Payment completion ROAS (website)']);
           const roas=roasRaw>0?(roasRaw<50?roasRaw*100:roasRaw):(cost>0&&rev>0?rev/cost*100:0);
