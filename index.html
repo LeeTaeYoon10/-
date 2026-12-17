@@ -16,7 +16,7 @@
      새 배포가 나와도 사용자 조작 없이 자동 갱신된다. -->
 <script>
 (function(){
-  var BUILD="20261217a";   // 배포 때마다 build.txt와 동일하게 갱신
+  var BUILD="20261217z";   // 배포 때마다 build.txt와 동일하게 갱신
   function apply(t){
     t = (t||"").trim();
     if(!t || t === BUILD) return;
@@ -2374,7 +2374,7 @@ function recoAdjust(rc,media,d3,d7){
   if(!own||own[1]<15) return rc;
   const [pct,n]=own, nm=RECO_BNAME[currentBrand]||currentBrand;
   const note=' ['+nm+' 조정: 이 구간 '+pct+'% ('+n+'건)]';
-  if((bk==='up'||((bk==='v150'||bk==='v200')&&media!=='google'))&&pct<50&&rc.act==='증액')
+  if(bk==='up'&&pct<50&&rc.act==='증액')
     return {label:'유지('+nm+'은 증액 성공 낮음)',act:'유지',pct:0,why:rc.why+note};
   if(bk==='mid_hi7'||bk==='mid_lo7'){
     if(pct>=45&&rc.act!=='지켜보기') return {label:'지켜보기',act:'지켜보기',pct:0,why:rc.why+note};
