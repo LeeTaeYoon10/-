@@ -16,7 +16,7 @@
      새 배포가 나와도 사용자 조작 없이 자동 갱신된다. -->
 <script>
 (function(){
-  var BUILD="20261223b";   // 배포 때마다 build.txt와 동일하게 갱신
+  var BUILD="20261223c";   // 배포 때마다 build.txt와 동일하게 갱신
   function apply(t){
     t = (t||"").trim();
     if(!t || t === BUILD) return;
@@ -359,7 +359,7 @@ tr.row-camp td:nth-child(6), tr.row-camp td:nth-child(13) { background: rgba(139
 .m-na { color: var(--border); }
 
 /* ── Action & Budget ──────────────── */
-.act-sel { background: var(--surface2); border: 1px solid var(--border); color: var(--text); font-size: 11px; padding: 3px 6px; border-radius: 6px; cursor: pointer; outline: none; min-width: 76px; font-family: inherit; }
+.act-sel { background: var(--surface2); border: 1px solid var(--border); color: var(--text); font-size: 11px; padding: 3px 2px; border-radius: 6px; cursor: pointer; outline: none; min-width: 56px; max-width: 64px; font-family: inherit; }
 .act-sel.a-off   { border-color: var(--red);   color: var(--red);   background: var(--red-bg); }
 .act-sel.a-up    { border-color: var(--green);  color: var(--green); background: var(--green-bg); }
 .act-sel.a-down  { border-color: var(--yellow); color: var(--yellow); background: var(--yellow-bg); }
@@ -1779,7 +1779,7 @@ function buildTableHeader(media) {
     <th onclick="sortColumn('비용')">비용${getSortIndicator('비용')}</th>
     <th onclick="sortColumn('매출')">매출${getSortIndicator('매출')}</th>
     <th>예산(만원)</th>
-    <th style="min-width:84px">액션</th>
+    <th style="min-width:60px">액션</th>
     <th>직접CPA</th><th>직접ROAS</th><th>직접전환수</th><th>직접전환값</th>
     <th style="min-width:110px">메모</th>
   </tr>`;
