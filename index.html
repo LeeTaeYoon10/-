@@ -16,7 +16,7 @@
      새 배포가 나와도 사용자 조작 없이 자동 갱신된다. -->
 <script>
 (function(){
-  var BUILD="20261223a";   // 배포 때마다 build.txt와 동일하게 갱신
+  var BUILD="20261223b";   // 배포 때마다 build.txt와 동일하게 갱신
   function apply(t){
     t = (t||"").trim();
     if(!t || t === BUILD) return;
@@ -1772,11 +1772,10 @@ function buildTableHeader(media) {
     ? `<th onclick="sortColumn('ATCCOST')" title="장바구니 담기당 비용 (비용 ÷ 장바구니 담기 수)">담기당<br>비용${getSortIndicator('ATCCOST')}</th>`
     : `<th onclick="sortColumn('CTR')">CTR${getSortIndicator('CTR')}</th>`;
   return `<tr>
-    <th style="min-width:240px" onclick="sortColumn('이름')">이름${getSortIndicator('이름')}</th>
+    <th style="min-width:360px" onclick="sortColumn('이름')">이름${getSortIndicator('이름')}</th>
     <th onclick="sortColumn('CPA')">CPA${getSortIndicator('CPA')}</th>
     <th onclick="sortColumn('ROAS')">ROAS${getSortIndicator('ROAS')}</th>
     ${midTh}
-    <th onclick="sortColumn('전환')">전환${getSortIndicator('전환')}</th>
     <th onclick="sortColumn('비용')">비용${getSortIndicator('비용')}</th>
     <th onclick="sortColumn('매출')">매출${getSortIndicator('매출')}</th>
     <th>예산(만원)</th>
@@ -1837,7 +1836,6 @@ function summaryCells(a3, a7, midTd, budgetTd, actionTd, memoTd){
     return dcell(a3.cpa,  h7?a7.cpa:null,  'cpa')
       + dcell(a3.roas, h7?a7.roas:null, 'roas')
       + midTd
-      + `<td>${a3.conv}개</td>`
       + dcell(a3.cost, h7?a7.cost:null, 'won')
       + dcell(a3.rev,  h7?a7.rev:null,  'won')
       + budgetTd + actionTd
@@ -1849,7 +1847,6 @@ function summaryCells(a3, a7, midTd, budgetTd, actionTd, memoTd){
   }
   return `<td>${cpaBadge(a3.cpa)}</td><td>${roasBadge(a3.roas)}</td>`
     + midTd
-    + `<td>${a3.conv}개</td>`
     + `<td>${fmtW(a3.cost)}</td><td>${fmtW(a3.rev)}</td>`
     + budgetTd + actionTd
     + `<td>${cpaBadge(a3.dCpa)}</td><td>${roasBadge(a3.dRoas)}</td>`
@@ -1906,7 +1903,7 @@ function adRowCells(ad, ad7, aKey, nameStyle, nameOnly){
     ? `<td>${fmtW(atcCostOf(ad))}</td>`
     : `<td>${ad.ctr?ad.ctr.toFixed(2)+'%':'–'}</td>`;
   const _sug = adSuggestChip(ad, ad7, aKey);   // 제안을 소재명 위에 표시(3·7일 함께 판단)
-  const nameTd = `<td class="name-cell"${nameStyle?' '+nameStyle:''}>${_sug?_sug+'<br>':''}<span title="${ad.name}">${shorten(ad.name,34)}</span>${copyBtn(ad.name,'ad')}</td>`;
+  const nameTd = `<td class="name-cell"${nameStyle?' '+nameStyle:''}>${_sug?_sug+'<br>':''}<span title="${ad.name}">${shorten(ad.name,50)}</span>${copyBtn(ad.name,'ad')}</td>`;
   if(dualMode){
     const h7 = ad7!=null;
     const dd = resolveDirect(ad,aKey,'3');
@@ -1923,7 +1920,6 @@ function adRowCells(ad, ad7, aKey, nameStyle, nameOnly){
       + dcell(ad.cpa,  h7?ad7.cpa:null,  'cpa')
       + dcell(ad.roas, h7?ad7.roas:null, 'roas')
       + midCell
-      + `<td>${ad.conv||0}개</td>`
       + dcell(ad.cost, h7?ad7.cost:null, 'won')
       + dcell(ad.rev,  h7?ad7.rev:null,  'won')
       + `<td></td>`
@@ -1935,7 +1931,7 @@ function adRowCells(ad, ad7, aKey, nameStyle, nameOnly){
       + `<td>${memoEl(aKey)}</td>`;
   }
   return nameTd
-    + `<td>${cpaBadge(ad.cpa)}</td><td>${roasBadge(ad.roas)}</td>${midCell}<td>${ad.conv||0}개</td>`
+    + `<td>${cpaBadge(ad.cpa)}</td><td>${roasBadge(ad.roas)}</td>${midCell}`
     + `<td>${fmtW(ad.cost)}</td><td>${fmtW(ad.rev)}</td><td></td><td>${actSel(aKey,false)}</td>`
     + directEl(ad,aKey)
     + `<td>${memoEl(aKey)}</td>`;
@@ -1968,7 +1964,7 @@ function buildMetaTable(){
 
       if (!shouldShowRow(camp.name, grp.name)) return;
 
-      rows+=`<tr class="row-grp" data-camp="${cId}" data-grp="${gId}" ${grpHide}><td class="name-cell"><button class="toggle-btn" id="arr-${gId}" onclick="toggleGrp('${gId}')">${isG?'▶':'▼'}</button><span title="${grp.name}">${shorten(grp.name,32)}</span>${copyBtn(grp.name)}<span class="ad-count">${grp.ads.length}</span></td>`
+      rows+=`<tr class="row-grp" data-camp="${cId}" data-grp="${gId}" ${grpHide}><td class="name-cell"><button class="toggle-btn" id="arr-${gId}" onclick="toggleGrp('${gId}')">${isG?'▶':'▼'}</button><span title="${grp.name}">${shorten(grp.name,48)}</span>${copyBtn(grp.name)}<span class="ad-count">${grp.ads.length}</span></td>`
         + summaryCells(ga, agg7('meta',camp.name,grp.name), `<td>${fmtW(ga.atcCost)}</td>`, `<td>${budgetEl(gKey,grp.budget)}</td>`, `<td>${actSel(gKey,grp.budget>0)}${recoEl('meta',camp.name,gKey,ga,agg7('meta',camp.name,grp.name),grp.budget,true)}</td>`, `<td>${memoEl(gKey)}</td>`)
         + `</tr>`;
       applySortToAds(grp.ads).forEach(ad=>{
@@ -2044,7 +2040,7 @@ function buildTikTokTable(){
 
       if (!shouldShowRow(camp.name, grp.name)) return;
 
-      rows+=`<tr class="row-grp" data-camp="${cId}" data-grp="${gId}" ${grpHide}><td class="name-cell"><button class="toggle-btn" id="arr-${gId}" onclick="toggleGrp('${gId}')">${isG?'▶':'▼'}</button><span title="${grp.name}">${shorten(grp.name,32)}</span>${copyBtn(grp.name)}<span class="ad-count">${grp.ads.length}</span></td>`
+      rows+=`<tr class="row-grp" data-camp="${cId}" data-grp="${gId}" ${grpHide}><td class="name-cell"><button class="toggle-btn" id="arr-${gId}" onclick="toggleGrp('${gId}')">${isG?'▶':'▼'}</button><span title="${grp.name}">${shorten(grp.name,48)}</span>${copyBtn(grp.name)}<span class="ad-count">${grp.ads.length}</span></td>`
         + summaryCells(ga, agg7('tiktok',camp.name,grp.name), `<td>${fmtW(ga.atcCost)}</td>`, `<td>${budgetEl(gKey,grp.budget)}</td>`, `<td>${actSel(gKey,grp.budget>0)}${recoEl('tiktok',camp.name,gKey,ga,agg7('tiktok',camp.name,grp.name),grp.budget,true)}</td>`, `<td>${memoEl(gKey)}</td>`)
         + `</tr>`;
       applySortToAds(grp.ads).forEach(ad=>{
@@ -3744,7 +3740,7 @@ function fmtW(v){if(!v||v===0)return '<span class="m-na">–</span>';return Math
 function fmtWon(v){return Math.abs(Math.round(v)).toLocaleString('ko-KR')+'원';}
 function fmtN(v){if(!v||v===0)return '<span class="m-na">–</span>';return Math.round(v).toLocaleString('ko-KR')+'건';}
 function fmtMan(v,raw=false){const n=parseNum(v);const m=Math.round(n/10000);return raw?String(m):(m>0?m+'만':'–');}
-function shorten(n,len=28){return n&&n.length>len?n.slice(0,len)+'…':(n||'');}
+function shorten(n,len=44){return n&&n.length>len?n.slice(0,len)+'…':(n||'');}
 
 // 이름 복사: 괄호( ( 또는 （ ) 앞부분까지만 복사. 다른 곳에 바로 붙여넣기용.
 function nameBeforeParen(s){
