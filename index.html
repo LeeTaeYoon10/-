@@ -16,7 +16,7 @@
      새 배포가 나와도 사용자 조작 없이 자동 갱신된다. -->
 <script>
 (function(){
-  var BUILD="20261228a";   // 배포 때마다 build.txt와 동일하게 갱신
+  var BUILD="20261228b";   // 배포 때마다 build.txt와 동일하게 갱신
   function apply(t){
     t = (t||"").trim();
     if(!t || t === BUILD) return;
@@ -2541,7 +2541,7 @@ function recoGfaBanner(){
   return '<div style="border:1px solid '+color+';border-radius:10px;padding:12px 16px;margin-bottom:10px">'
     +'<div style="font-size:15px;font-weight:800;color:'+color+'">추천: '+lab+'</div>'
     +'<div style="font-size:12px;margin-top:3px">GFA 전체 직접 ROAS 3일 <b>'+Math.round(d3)+'%</b> · 7일 <b>'+Math.round(d7)+'%</b> · 7일 광고비 '+Math.round(b.cost/10000).toLocaleString('ko-KR')+'만원</div>'
-    +'<div style="font-size:11px;color:var(--muted);margin-top:3px">근거: '+why+'<br>베이스튠 10/12~12/02 하루 단위 45일(기간이 겹쳐 실제 표본은 훨씬 적음). 예산 증감 효과는 검증 안 됨. 광고센터에서 직접 변경.</div></div>';
+    +_recoWhy('gfa_banner','<div style="font-size:11px;color:var(--muted);margin-top:3px">'+why+'<br>베이스튠 10/12~12/02 하루 단위 45일(기간이 겹쳐 실제 표본은 훨씬 적음). 예산 증감 효과는 검증 안 됨. 광고센터에서 직접 변경.</div>')+'</div>';
 }
 function recoGfaGrpEl(key,ad7,dd7){
   try{
@@ -2587,6 +2587,13 @@ function _recoChip(txt,color,title,onclick,applied){
     +(applied?'background:'+color+';color:#fff;':'background:transparent;color:'+color+';')+(onclick?'cursor:pointer;':'cursor:default;opacity:.7;');
   return '<button type="button" style="'+st+'font-family:inherit" title="'+attrEsc(title)+'"'+(onclick?' onclick="'+attrEsc(onclick)+'"':'')+'>'+(applied?'✓ ':'추천: ')+txt+'</button>';
 }
+// 추천 근거는 접어두고 '근거'를 눌렀을 때만 보임 (다시 그려도 열어둔 것은 유지)
+window._recoOpen=window._recoOpen||new Set();
+function _recoWhy(key,html){
+  return '<details style="margin-top:2px" data-why="'+attrEsc(key)+'"'+(window._recoOpen.has(key)?' open':'')
+    +' onclick="event.stopPropagation()" ontoggle="window._recoOpen[this.open?\'add\':\'delete\'](this.dataset.why)">'
+    +'<summary style="font-size:9px;color:var(--muted);cursor:pointer;white-space:nowrap">근거</summary>'+html+'</details>';
+}
 function recoEl(media,campName,key,a3,a7,dataBudget,isSet){
   try{
     if(!dualMode||!a3||!a7) return '';
@@ -2599,15 +2606,16 @@ function recoEl(media,campName,key,a3,a7,dataBudget,isSet){
     const to=rc.pct?recoTargetBudget(from,rc.pct):from;
     const color=rc.act==='증액'?'var(--green)':rc.act==='감액'?'var(--yellow)':rc.act?'var(--accent)':'var(--muted)';
     const rt=recoRate(media,d3,d7);
-    const title='3일 직접ROAS '+Math.round(d3)+'% / 7일 '+Math.round(d7)+'%\n'+rt.label+' '+rt.pct+'% ('+rt.src+' '+rt.n+'건)\n근거: '+rc.why
-      +(rc.pct?'\n예산 '+from+' → '+to+'만원':'')+(isSet?'\n※ 기준은 캠페인 단위 데이터 — 세트 적용은 미검증':'')
-      +(currentBrand==='brandC'?'\n※ 브랜드C는 기록이 9일뿐이라 전 브랜드 기준 사용(미검증)':'')+(rc.act?'\n클릭하면 적용, 다시 클릭하면 원래 상태로 되돌림':'');
+    const title=(rc.pct?'예산 '+from+' → '+to+'만원\n':'')+(rc.act?'클릭하면 적용, 다시 클릭하면 원래 상태로 되돌림':'');
+    const note='<span style="display:block;font-size:9px;color:var(--text);max-width:170px;white-space:normal;line-height:1.4">'+attrEsc(rc.why)
+      +(isSet?'<br>※ 기준은 캠페인 단위 데이터 — 세트 적용은 미검증':'')
+      +(currentBrand==='brandC'?'<br>※ 브랜드C는 기록이 9일뿐이라 전 브랜드 기준 사용(미검증)':'')+'</span>';
     const a=actions[key]||{};
     const applied=!!a.reco && a.action===rc.act && (!rc.pct||String(a.budgetTo)===String(to));
     const click=(rc.act&&to!=null)?'applyReco('+JSON.stringify(key)+','+JSON.stringify(rc.act)+','+JSON.stringify(String(to))+','+(dataBudget||0)+')':null;
     const sub='<span style="display:block;font-size:9px;color:var(--muted);white-space:nowrap">3일 '+Math.round(d3)+'% · 7일 '+Math.round(d7)+'%'+(currentBrand==='brandC'?' · 미검증':'')+(isSet?' · 세트 참고':'')+'</span>';
     const rate='<span style="display:block;font-size:9px;font-weight:700;white-space:nowrap;color:'+color+'">'+rt.label+' '+rt.pct+'% <span style="color:var(--muted);font-weight:400">('+rt.src+' '+rt.n+'건'+(rt.n<20?'·표본 적음':'')+')</span></span>';
-    return _recoChip(rc.label,color,title,click,applied)+(recoActRates(media,d3,d7,rc.act)||rate)+_recoCmp(key,rc.act)+sub;
+    return _recoChip(rc.label,color,title,click,applied)+_recoCmp(key,rc.act)+_recoWhy(key,sub+(recoActRates(media,d3,d7,rc.act)||rate)+note);
   }catch(e){ console.warn('reco',e); return ''; }
 }
 function recoAdAge(name){            // 소재명 속 날짜(YYMMDD) 기준 경과일. 못 읽으면 null
