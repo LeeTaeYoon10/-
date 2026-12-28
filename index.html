@@ -16,7 +16,7 @@
      새 배포가 나와도 사용자 조작 없이 자동 갱신된다. -->
 <script>
 (function(){
-  var BUILD="20261228c";   // 배포 때마다 build.txt와 동일하게 갱신
+  var BUILD="20261228d";   // 배포 때마다 build.txt와 동일하게 갱신
   function apply(t){
     t = (t||"").trim();
     if(!t || t === BUILD) return;
@@ -115,12 +115,56 @@ window.remoteLoadHistory = async function(brand){
 window.remoteSaveActions = async function(brand,date,actionsObj){
   if(!window._db||!brand||!date) return false;
   try{
-    await window._db.collection('secureActions').doc(brand+'__'+date).set({
-      brand, date, actions: actionsObj||{},
+    const ref = window._db.collection('secureActions').doc(brand+'__'+date);
+    const next = JSON.parse(JSON.stringify(actionsObj||{}));
+    let prev = null;   // 기록용: 저장 직전 값 (못 읽으면 기록만 건너뜀)
+    try{ const d=await ref.get(); prev = d.exists ? (d.data().actions||{}) : {}; }catch(e){ console.warn('액션 기록용 조회 실패', e); }
+    await ref.set({
+      brand, date, actions: next,
       updatedAt: firebase.firestore.FieldValue.serverTimestamp()
     });
+    if(prev) await window.writeActionLog(brand,date,prev,next);
     return true;
   }catch(e){ console.warn('원격 액션 저장 실패', e); return false; }
+};
+// ── 액션 기록: 누가 언제 무엇을 바꿨는지 (actionLog) ──
+window.actionSig = function(a){
+  a=a||{}; const act=a.action==='유지'?'':(a.action||'');
+  const to=(a.budgetTo&&String(a.budgetTo)!==String(a.budgetFrom))?String(a.budgetTo):'';
+  const txt=[act, to?('예산 '+(a.budgetFrom||'?')+'→'+to+'만'):''].filter(Boolean).join(' ');
+  return (txt||'유지') + (a.memo?' · 메모: '+a.memo:'');
+};
+window.actionDiff = function(prev,next){
+  return Array.from(new Set(Object.keys(prev||{}).concat(Object.keys(next||{}))))
+    .map(k=>({key:k, before:window.actionSig((prev||{})[k]), after:window.actionSig((next||{})[k])}))
+    .filter(c=>c.before!==c.after);
+};
+window.writeActionLog = async function(brand,date,prev,next){
+  try{
+    const changes=window.actionDiff(prev,next);
+    const user=window._auth&&window._auth.currentUser&&window._auth.currentUser.email;
+    if(!changes.length||!user) return;
+    await window._db.collection('actionLog').add({ brand, date, user, changes, at: firebase.firestore.FieldValue.serverTimestamp() });
+  }catch(e){ console.warn('액션 기록 실패', e); }
+};
+window.openActionLog = async function(){
+  let m=document.getElementById('act-log'); if(m){ m.remove(); return; }
+  const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  m=document.createElement('div'); m.id='act-log';
+  m.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9999;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:32px 12px';
+  m.innerHTML='<div style="background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:12px;padding:20px 22px;max-width:900px;width:100%"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px">액션 기록 (최근 200건)</b><button class="btn btn-ghost" onclick="openActionLog()">닫기</button></div><div id="act-log-body" style="font-size:12px;margin-top:10px">불러오는 중…</div></div>';
+  document.body.appendChild(m);
+  const body=m.querySelector('#act-log-body');
+  try{
+    const snap=await window._db.collection('actionLog').orderBy('at','desc').limit(200).get();
+    const bn={brandA:'브랜드A',basetune:'베이스튠',brandC:'브랜드C'}, mn={meta:'메타',gg:'구글',tk:'틱톡',gfa:'GFA'};
+    let rows='';
+    snap.forEach(doc=>{ const d=doc.data(); const t=d.at&&d.at.toDate?d.at.toDate().toLocaleString('ko-KR',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}):'–';
+      (d.changes||[]).forEach(c=>{ const p=String(c.key).split('__');
+        rows+='<tr>'+[t, String(d.user||'').split('@')[0], bn[d.brand]||d.brand, mn[p[0]]||p[0], p[p.length-1], c.before+' → '+c.after]
+          .map(x=>'<td style="padding:5px 8px;border-bottom:1px solid var(--border);vertical-align:top">'+esc(x)+'</td>').join('')+'</tr>'; }); });
+    body.innerHTML=rows?'<table style="width:100%;border-collapse:collapse"><tr>'+['시각','아이디','브랜드','매체','대상','변경'].map(h=>'<th style="text-align:left;padding:5px 8px">'+h+'</th>').join('')+'</tr>'+rows+'</table>':'아직 기록이 없음.';
+  }catch(e){ body.textContent='기록을 못 불러옴: '+((e&&e.message)||e); }
 };
 window.remoteLoadActions = async function(brand,date){
   if(!window._db||!brand||!date) return null;
@@ -487,6 +531,7 @@ tr.row-ad:hover td.dual-cell .dl7 { background:rgba(245,158,11,0.18); }
   <div class="header-actions">
     <span id="diag" style="font-size:10px;color:var(--yellow);align-self:center;white-space:nowrap"></span>
     <button class="brand-badge" id="brand-label" onclick="document.getElementById('brand-selector').style.display='flex'">브랜드 변경</button>
+    <button class="header-badge" id="actlog-btn" onclick="openActionLog()">액션 기록</button>
     <button class="header-badge" onclick="toggleSettings()">⚙ 기준값 설정</button>
     <button class="header-badge" onclick="showVersionHistory()">v2.9 · 버전 기록</button>
     <button class="header-badge" onclick="appLogout&&appLogout()" title="build 2026-06-12">로그아웃</button>
@@ -801,6 +846,7 @@ function applyBrandLimit(email){
   const only = window._brandLimit = BRAND_LIMIT[String(email||'').toLowerCase()] || null;
   document.querySelectorAll('.brand-card').forEach(c=>{ c.style.display = (!only||c.classList.contains(only)) ? '' : 'none'; });
   const b=document.getElementById('brand-label'); if(b) b.style.pointerEvents = only ? 'none' : '';
+  const l=document.getElementById('actlog-btn'); if(l) l.style.display = only ? 'none' : '';
 }
 
 function selectBrand(brand) {
