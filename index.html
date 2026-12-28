@@ -16,7 +16,7 @@
      새 배포가 나와도 사용자 조작 없이 자동 갱신된다. -->
 <script>
 (function(){
-  var BUILD="20261228b";   // 배포 때마다 build.txt와 동일하게 갱신
+  var BUILD="20261228c";   // 배포 때마다 build.txt와 동일하게 갱신
   function apply(t){
     t = (t||"").trim();
     if(!t || t === BUILD) return;
@@ -795,7 +795,16 @@ const BRAND_CONFIG = {
   }
 };
 
+// 특정 브랜드만 보는 팀원 계정 (실제 차단은 Firestore 규칙, 여기는 화면 정리)
+const BRAND_LIMIT = { 'jjung@duskgroup.co.kr': 'basetune' };
+function applyBrandLimit(email){
+  const only = window._brandLimit = BRAND_LIMIT[String(email||'').toLowerCase()] || null;
+  document.querySelectorAll('.brand-card').forEach(c=>{ c.style.display = (!only||c.classList.contains(only)) ? '' : 'none'; });
+  const b=document.getElementById('brand-label'); if(b) b.style.pointerEvents = only ? 'none' : '';
+}
+
 function selectBrand(brand) {
+  if (window._brandLimit) brand = window._brandLimit;
   currentBrand = brand;
   try { localStorage.setItem('last_brand', brand); } catch(e) {}
   // 브랜드 전환 시 이전 브랜드 액션/데이터 초기화 (예산 섞임 방지)
@@ -3836,7 +3845,7 @@ if(window._auth && window._db){
   setDiag('로그인 대기');
   window._auth.onAuthStateChanged(function(user){
     const gate=document.getElementById('login-gate');
-    if(user){ if(gate) gate.style.display='none'; setDiag('로그인됨·데이터 로딩…'); bootApp(); }
+    if(user){ if(gate) gate.style.display='none'; applyBrandLimit(user.email); setDiag('로그인됨·데이터 로딩…'); bootApp(); }
     else { _booted=false; if(gate){ gate.style.display='flex'; } setDiag('로그아웃 상태'); }
   });
 } else {
