@@ -16,7 +16,7 @@
      새 배포가 나와도 사용자 조작 없이 자동 갱신된다. -->
 <script>
 (function(){
-  var BUILD="20261231b";   // 배포 때마다 build.txt와 동일하게 갱신
+  var BUILD="20261231c";   // 배포 때마다 build.txt와 동일하게 갱신
   function apply(t){
     t = (t||"").trim();
     if(!t || t === BUILD) return;
@@ -3159,6 +3159,14 @@ function downloadScreenshot() {
     //  → 예산 입력칸·액션 드롭다운이 캡처에서 안 보이던 문제. 정적 텍스트(span)로 치환해 선명히 렌더.
     //  단, 원본의 className을 그대로 복사해 색(.act-sel.a-up=증액 초록/.a-down=감액 노랑/.a-off=끄기 빨강 등
     //  클래스 기반 color·background·border)과 숫자 색을 유지한다. (고정색을 주면 증액/감액 색이 사라짐)
+    // html2canvas는 접힌 <details> 내용까지 그려 아래 행과 겹침 → 접힌 근거는 빼고, 펼친 것만 일반 div로 바꿔 캡처
+    capDiv.querySelectorAll('details').forEach(d => {
+      if (!d.open) { d.remove(); return; }
+      const box = document.createElement('div');
+      box.style.marginTop = '2px';
+      Array.from(d.childNodes).forEach(n => { if (n.nodeName !== 'SUMMARY') box.appendChild(n); });
+      d.replaceWith(box);
+    });
     capDiv.querySelectorAll('select').forEach(sel => {
       const t = ((sel.options[sel.selectedIndex] || {}).text || '').trim();
       const sp = document.createElement('span');
