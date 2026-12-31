@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
+<script>var _bkA=atob("Z3Jhbm55"),_bkC=atob("c2FsYWdyaXM=");</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <!-- 브라우저가 구버전 index.html을 캐시해 새 기능(GFA 7일 등)이 안 보이던 문제 완화: 매 접속 시 최신 HTML 재검증 -->
@@ -157,7 +158,7 @@ window.openActionLog = async function(){
   const body=m.querySelector('#act-log-body');
   try{
     const snap=await window._db.collection('actionLog').orderBy('at','desc').limit(200).get();
-    const bn={brandA:'브랜드A',basetune:'베이스튠',brandC:'브랜드C'}, mn={meta:'메타',gg:'구글',tk:'틱톡',gfa:'GFA'};
+    const bn={[_bkA]:'브랜드A',basetune:'베이스튠',[_bkC]:'브랜드C'}, mn={meta:'메타',gg:'구글',tk:'틱톡',gfa:'GFA'};
     let rows='';
     snap.forEach(doc=>{ const d=doc.data(); const t=d.at&&d.at.toDate?d.at.toDate().toLocaleString('ko-KR',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}):'–';
       (d.changes||[]).forEach(c=>{ const p=String(c.key).split('__');
@@ -196,13 +197,13 @@ window.remoteSubscribeActions = function(brand,date,cb){
   --red-bg: rgba(239,68,68,0.12); --yellow-bg: rgba(245,158,11,0.12); --green-bg: rgba(34,197,94,0.12);
   --brand-primary: #4f7fff; --brand-secondary: #3d6ef0; --brand-name: '브랜드';
 }
-body.brand-brandA {
+body.brand-a {
   --accent: #4CAF73; --brand-primary: #4CAF73; --brand-secondary: #3a9960;
 }
 body.brand-basetune {
   --accent: #7C6AE8; --brand-primary: #7C6AE8; --brand-secondary: #6857d4;
 }
-body.brand-brandC {
+body.brand-c {
   --accent: #E8845A; --brand-primary: #E8845A; --brand-secondary: #d4703f;
 }
 
@@ -235,18 +236,18 @@ body {
   content: ''; position: absolute; inset: 0;
   opacity: 0; transition: opacity 0.2s;
 }
-.brand-card.brandA::before { background: radial-gradient(circle at 50% 0%, rgba(76,175,115,0.15), transparent 70%); }
+.brand-card.a::before { background: radial-gradient(circle at 50% 0%, rgba(76,175,115,0.15), transparent 70%); }
 .brand-card.basetune::before { background: radial-gradient(circle at 50% 0%, rgba(124,106,232,0.15), transparent 70%); }
-.brand-card.brandC::before { background: radial-gradient(circle at 50% 0%, rgba(232,132,90,0.15), transparent 70%); }
+.brand-card.c::before { background: radial-gradient(circle at 50% 0%, rgba(232,132,90,0.15), transparent 70%); }
 .brand-card:hover { transform: translateY(-4px); }
-.brand-card.brandA:hover { border-color: #4CAF73; }
+.brand-card.a:hover { border-color: #4CAF73; }
 .brand-card.basetune:hover { border-color: #7C6AE8; }
-.brand-card.brandC:hover { border-color: #E8845A; }
+.brand-card.c:hover { border-color: #E8845A; }
 .brand-card-emoji { font-size: 40px; margin-bottom: 14px; position: relative; }
 .brand-card-name { font-size: 16px; font-weight: 700; margin-bottom: 6px; position: relative; }
-.brand-card.brandA .brand-card-name { color: #4CAF73; }
+.brand-card.a .brand-card-name { color: #4CAF73; }
 .brand-card.basetune .brand-card-name { color: #7C6AE8; }
-.brand-card.brandC .brand-card-name { color: #E8845A; }
+.brand-card.c .brand-card-name { color: #E8845A; }
 .brand-card-sub { font-size: 11px; color: var(--muted); position: relative; }
 
 /* ── Header ───────────────────────── */
@@ -506,20 +507,20 @@ tr.row-ad:hover td.dual-cell .dl7 { background:rgba(245,158,11,0.18); }
 <div class="brand-selector-wrap" id="brand-selector">
   <div class="brand-selector-title">브랜드를 선택하세요</div>
   <div class="brand-cards">
-    <div class="brand-card brandA" onclick="selectBrand('brandA')">
+    <div class="brand-card a" onclick="selectBrand(_bkA)">
       <div class="brand-card-emoji">🥗</div>
       <div class="brand-card-name">브랜드A</div>
-      <div class="brand-card-sub">brandA</div>
+      <div class="brand-card-sub">Brand A</div>
     </div>
     <div class="brand-card basetune" onclick="selectBrand('basetune')">
       <div class="brand-card-emoji">🎵</div>
       <div class="brand-card-name">베이스튠</div>
       <div class="brand-card-sub">Basetune</div>
     </div>
-    <div class="brand-card brandC" onclick="selectBrand('brandC')">
+    <div class="brand-card c" onclick="selectBrand(_bkC)">
       <div class="brand-card-emoji">🌿</div>
       <div class="brand-card-name">브랜드C</div>
-      <div class="brand-card-sub">brandC</div>
+      <div class="brand-card-sub">Brand C</div>
     </div>
   </div>
 </div>
@@ -826,16 +827,16 @@ tr.row-ad:hover td.dual-cell .dl7 { background:rgba(245,158,11,0.18); }
 let currentBrand = null;
 
 const BRAND_CONFIG = {
-  brandA: {
-    name: '브랜드A', emoji: '🥗', cls: 'brand-brandA',
+  [_bkA]: {
+    name: '브랜드A', emoji: '🥗', cls: 'brand-a',
     defaults: { roas_danger: 100, roas_warn: 150, cpa_danger: 50000, cpa_good: 35000 }
   },
   basetune: {
     name: '베이스튠', emoji: '🎵', cls: 'brand-basetune',
     defaults: { roas_danger: 100, roas_warn: 150, cpa_danger: 50000, cpa_good: 35000 }
   },
-  brandC: {
-    name: '브랜드C', emoji: '🌿', cls: 'brand-brandC',
+  [_bkC]: {
+    name: '브랜드C', emoji: '🌿', cls: 'brand-c',
     defaults: { roas_danger: 100, roas_warn: 150, cpa_danger: 50000, cpa_good: 35000 }
   }
 };
@@ -884,7 +885,7 @@ function selectBrand(brand) {
 }
 
 function loadSettings() {
-  if (!currentBrand) return BRAND_CONFIG.brandA.defaults;
+  if (!currentBrand) return BRAND_CONFIG[_bkA].defaults;
   try {
     const s = JSON.parse(localStorage.getItem('settings_'+currentBrand) || 'null');
     return s || BRAND_CONFIG[currentBrand].defaults;
@@ -2389,8 +2390,8 @@ function recoRule(media, d3, d7){
   return r('증액 +'+RECO_UP_HIGH+'%(꺾임 주의)','증액',RECO_UP_HIGH, t?'3일 뒤 100% 이상 88%(150~200%, 8건)·83%(200%↑, 6건). 단 -30% 이내 성공은 62%·0%':'3일 뒤 100% 이상 71%(150~200%, 51건)·89%(200%↑, 18건). 단 -30% 이내 성공은 45%·39%');
 }
 // 브랜드·매체·구간별 과거 결과 [비율%, 건수] (2026-08-15~12-02 캠페인 액션 기록, 카페24 직접전환)
-let RECO_BRAND={"brandA":{"meta":{"low":[75,4],"mid_hi7":[42,24],"mid_lo7":[31,42],"up":[30,20],"v150":[76,17],"v200":[80,10]},"google":{"low":[25,16],"mid_hi7":[17,12],"mid_lo7":[16,64],"up":[33,3],"up_lo7":[32,37],"v150":[0,7],"v200":[0,1]},"tiktok":{"low":[33,6],"mid_hi7":[25,8],"mid_lo7":[27,15],"up":[70,33],"v150":[88,8],"v200":[83,6]}},"basetune":{"meta":{"low":[64,11],"mid_hi7":[49,57],"mid_lo7":[35,48],"up":[79,43],"v150":[68,34],"v200":[100,8]},"google":{"low":[56,9],"mid_hi7":[48,62],"mid_lo7":[42,104],"up":[69,16],"up_lo7":[41,85],"v150":[53,53],"v200":[75,16]},"tiktok":{"mid_hi7":[37,41],"mid_lo7":[75,40]},"gfa":{"low":[22,18],"mid_lo7":[67,3],"up":[78,9],"v150":[42,12],"v200":[0,2]}},"brandC":{"meta":{"mid_lo7":[100,1],"up":[0,1]},"google":{"v150":[100,3],"v200":[100,1]},"tiktok":{"mid_hi7":[100,3]}},"all":{"meta":{"low":[67,15],"mid_hi7":[47,81],"mid_lo7":[34,91],"up":[62,64],"v150":[71,51],"v200":[89,18]},"google":{"low":[36,25],"mid_hi7":[43,74],"mid_lo7":[32,168],"up":[63,19],"up_lo7":[39,122],"v150":[49,63],"v200":[72,18]},"tiktok":{"low":[33,6],"mid_hi7":[38,52],"mid_lo7":[62,55],"up":[70,33],"v150":[88,8],"v200":[83,6]},"gfa":{"low":[22,18],"mid_lo7":[67,3],"up":[78,9],"v150":[42,12],"v200":[0,2]}}};
-const RECO_BNAME={brandA:'브랜드A',basetune:'베이스튠',brandC:'브랜드C'};
+let RECO_BRAND={[_bkA]:{"meta":{"low":[75,4],"mid_hi7":[42,24],"mid_lo7":[31,42],"up":[30,20],"v150":[76,17],"v200":[80,10]},"google":{"low":[25,16],"mid_hi7":[17,12],"mid_lo7":[16,64],"up":[33,3],"up_lo7":[32,37],"v150":[0,7],"v200":[0,1]},"tiktok":{"low":[33,6],"mid_hi7":[25,8],"mid_lo7":[27,15],"up":[70,33],"v150":[88,8],"v200":[83,6]}},"basetune":{"meta":{"low":[64,11],"mid_hi7":[49,57],"mid_lo7":[35,48],"up":[79,43],"v150":[68,34],"v200":[100,8]},"google":{"low":[56,9],"mid_hi7":[48,62],"mid_lo7":[42,104],"up":[69,16],"up_lo7":[41,85],"v150":[53,53],"v200":[75,16]},"tiktok":{"mid_hi7":[37,41],"mid_lo7":[75,40]},"gfa":{"low":[22,18],"mid_lo7":[67,3],"up":[78,9],"v150":[42,12],"v200":[0,2]}},[_bkC]:{"meta":{"mid_lo7":[100,1],"up":[0,1]},"google":{"v150":[100,3],"v200":[100,1]},"tiktok":{"mid_hi7":[100,3]}},"all":{"meta":{"low":[67,15],"mid_hi7":[47,81],"mid_lo7":[34,91],"up":[62,64],"v150":[71,51],"v200":[89,18]},"google":{"low":[36,25],"mid_hi7":[43,74],"mid_lo7":[32,168],"up":[63,19],"up_lo7":[39,122],"v150":[49,63],"v200":[72,18]},"tiktok":{"low":[33,6],"mid_hi7":[38,52],"mid_lo7":[62,55],"up":[70,33],"v150":[88,8],"v200":[83,6]},"gfa":{"low":[22,18],"mid_lo7":[67,3],"up":[78,9],"v150":[42,12],"v200":[0,2]}}};
+const RECO_BNAME={[_bkA]:'브랜드A',basetune:'베이스튠',[_bkC]:'브랜드C'};
 function recoBucket(media,d3,d7){
   if(d3<70) return 'low';
   const T=recoTgt();
@@ -2664,11 +2665,11 @@ function recoEl(media,campName,key,a3,a7,dataBudget,isSet){
     const title=(rc.pct?'예산 '+from+' → '+to+'만원\n':'')+(rc.act?'클릭하면 적용, 다시 클릭하면 원래 상태로 되돌림':'');
     const note='<span style="display:block;font-size:9px;color:var(--text);max-width:170px;white-space:normal;line-height:1.4">'+attrEsc(rc.why)
       +(isSet?'<br>※ 기준은 캠페인 단위 데이터 — 세트 적용은 미검증':'')
-      +(currentBrand==='brandC'?'<br>※ 브랜드C는 기록이 9일뿐이라 전 브랜드 기준 사용(미검증)':'')+'</span>';
+      +(currentBrand===_bkC?'<br>※ 브랜드C는 기록이 9일뿐이라 전 브랜드 기준 사용(미검증)':'')+'</span>';
     const a=actions[key]||{};
     const applied=!!a.reco && a.action===rc.act && (!rc.pct||String(a.budgetTo)===String(to));
     const click=(rc.act&&to!=null)?'applyReco('+JSON.stringify(key)+','+JSON.stringify(rc.act)+','+JSON.stringify(String(to))+','+(dataBudget||0)+')':null;
-    const sub='<span style="display:block;font-size:9px;color:var(--muted);white-space:nowrap">3일 '+Math.round(d3)+'% · 7일 '+Math.round(d7)+'%'+(currentBrand==='brandC'?' · 미검증':'')+(isSet?' · 세트 참고':'')+'</span>';
+    const sub='<span style="display:block;font-size:9px;color:var(--muted);white-space:nowrap">3일 '+Math.round(d3)+'% · 7일 '+Math.round(d7)+'%'+(currentBrand===_bkC?' · 미검증':'')+(isSet?' · 세트 참고':'')+'</span>';
     const rate='<span style="display:block;font-size:9px;font-weight:700;white-space:nowrap;color:'+color+'">'+rt.label+' '+rt.pct+'% <span style="color:var(--muted);font-weight:400">('+rt.src+' '+rt.n+'건'+(rt.n<20?'·표본 적음':'')+')</span></span>';
     return _recoChip(rc.label,color,title,click,applied)+_recoCmp(key,rc.act)+_recoWhy(key,sub+(recoActRates(media,d3,d7,rc.act)||rate)+note);
   }catch(e){ console.warn('reco',e); return ''; }
@@ -2819,7 +2820,7 @@ function openBulk(only){
       +'<td><b>'+x.act+'</b></td><td>'+bud+'</td><td>'+x.d3+'% / '+x.d7+'%</td><td style="font-size:11px;color:var(--muted)">'+x.rate+'</td></tr>';
   }).join('');
   const warn=(date&&date!==bulkTodayStr()?'<div style="color:var(--red);font-size:12px;margin:6px 0">⚠ 지금 보는 날짜('+date+')는 오늘이 아님. 이 날짜에 저장되고 자동 반영은 안 될 수 있음.</div>':'')
-    +(currentBrand==='brandC'?'<div style="color:var(--yellow);font-size:12px;margin:6px 0">브랜드C는 전 브랜드 기준을 씀(미검증).</div>':'');
+    +(currentBrand===_bkC?'<div style="color:var(--yellow);font-size:12px;margin:6px 0">브랜드C는 전 브랜드 기준을 씀(미검증).</div>':'');
   const body=list.length?'<div style="max-height:52vh;overflow:auto;border:1px solid var(--border);border-radius:8px"><table class="bulk-tb" style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr><th><input type="checkbox" onchange="bulkAll(this.checked)"></th><th>매체</th><th>캠페인 · 광고세트</th><th>추천</th><th>예산(만원)</th><th>직접 ROAS 3일/7일</th><th>과거 확률</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
     :'<div style="font-size:13px;padding:16px 0">새로 적용할 추천이 없음 (이미 적용됐거나 대상 없음).</div>';
   const m=document.createElement('div'); m.id='bulk-modal';

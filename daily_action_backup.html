@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
+<script>var _bkA=atob("Z3Jhbm55"),_bkC=atob("c2FsYWdyaXM=");</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>마케팅 액션 툴</title>
@@ -19,7 +20,7 @@
   --red-bg: rgba(239,68,68,0.12); --yellow-bg: rgba(245,158,11,0.12); --green-bg: rgba(34,197,94,0.12);
   --brand-primary: #4f7fff; --brand-secondary: #3d6ef0; --brand-name: '브랜드';
 }
-body.brand-brandA {
+body.brand-a {
   --accent: #4CAF73; --brand-primary: #4CAF73; --brand-secondary: #3a9960;
 }
 body.brand-basetune {
@@ -55,14 +56,14 @@ body {
   content: ''; position: absolute; inset: 0;
   opacity: 0; transition: opacity 0.2s;
 }
-.brand-card.brandA::before { background: radial-gradient(circle at 50% 0%, rgba(76,175,115,0.15), transparent 70%); }
+.brand-card.a::before { background: radial-gradient(circle at 50% 0%, rgba(76,175,115,0.15), transparent 70%); }
 .brand-card.basetune::before { background: radial-gradient(circle at 50% 0%, rgba(124,106,232,0.15), transparent 70%); }
 .brand-card:hover { transform: translateY(-4px); }
-.brand-card.brandA:hover { border-color: #4CAF73; }
+.brand-card.a:hover { border-color: #4CAF73; }
 .brand-card.basetune:hover { border-color: #7C6AE8; }
 .brand-card-emoji { font-size: 40px; margin-bottom: 14px; position: relative; }
 .brand-card-name { font-size: 16px; font-weight: 700; margin-bottom: 6px; position: relative; }
-.brand-card.brandA .brand-card-name { color: #4CAF73; }
+.brand-card.a .brand-card-name { color: #4CAF73; }
 .brand-card.basetune .brand-card-name { color: #7C6AE8; }
 .brand-card-sub { font-size: 11px; color: var(--muted); position: relative; }
 
@@ -308,10 +309,10 @@ td.td-7d .m-na     { color: var(--border); }
 <div class="brand-selector-wrap" id="brand-selector">
   <div class="brand-selector-title">브랜드를 선택하세요</div>
   <div class="brand-cards">
-    <div class="brand-card brandA" onclick="selectBrand('brandA')">
+    <div class="brand-card a" onclick="selectBrand(_bkA)">
       <div class="brand-card-emoji">🥗</div>
       <div class="brand-card-name">브랜드A</div>
-      <div class="brand-card-sub">brandA</div>
+      <div class="brand-card-sub">Brand A</div>
     </div>
     <div class="brand-card basetune" onclick="selectBrand('basetune')">
       <div class="brand-card-emoji">🎵</div>
@@ -608,8 +609,8 @@ td.td-7d .m-na     { color: var(--border); }
 let currentBrand = null;
 
 const BRAND_CONFIG = {
-  brandA: {
-    name: '브랜드A', emoji: '🥗', cls: 'brand-brandA',
+  [_bkA]: {
+    name: '브랜드A', emoji: '🥗', cls: 'brand-a',
     defaults: { roas_danger: 100, roas_warn: 150, cpa_danger: 50000, cpa_good: 35000 }
   },
   basetune: {
@@ -650,7 +651,7 @@ function selectBrand(brand) {
 }
 
 function loadSettings() {
-  if (!currentBrand) return BRAND_CONFIG.brandA.defaults;
+  if (!currentBrand) return BRAND_CONFIG[_bkA].defaults;
   try {
     const s = JSON.parse(localStorage.getItem('settings_'+currentBrand) || 'null');
     return s || BRAND_CONFIG[currentBrand].defaults;

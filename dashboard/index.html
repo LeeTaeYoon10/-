@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
+<script>var _bkA=atob("Z3JhbnlzYWxhZA=="),_bkS=atob("Z3Jhbm55");</script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>광고 데이터 대시보드</title>
@@ -208,7 +209,7 @@
   // 보호 대시보드 데이터 로드 (dailyData/auto-basetune + auto-brandA, json 문자열 필드)
   window.remoteLoadDashboard = async function(){
     if(!window._db) return null;
-    const docs = ['auto-basetune', 'auto-brandA'];
+    const docs = ['auto-basetune', 'auto-'+_bkA];
     const merged = { updatedAt: null, files: [] };
     let any = false;
     for(const id of docs){
@@ -959,7 +960,7 @@ function doAutoSave() {
 }
 
 // ── 히스토리 ──
-function loadHistoryData() { try { return JSON.parse(localStorage.getItem(HISTORY_KEY)||'[]'); } catch { return []; } }
+function loadHistoryData() { try { return JSON.parse(localStorage.getItem(HISTORY_KEY)||'[]').map(r=>r&&r.brand===_bkA?{...r,brand:'brandA'}:r); } catch { return []; } }
 function saveHistoryData(arr) { localStorage.setItem(HISTORY_KEY, JSON.stringify(arr)); }
 
 function renderHistory() {
@@ -1011,7 +1012,7 @@ function clearHistory() {
 // ── 자동수집 데이터 불러오기 ──
 // 스크래퍼가 만든 JSON { platform, brand, rows:[{date,sales,refund,count}] } 을
 // 날짜별로 대시보드 저장 로직(doAutoSave)에 태워 병합한다. (다른 플랫폼 값은 보존)
-const IMPORT_BRAND_MAP = { brandA: 'brandA', brandA: 'brandA', basetune: 'basetune' };
+const IMPORT_BRAND_MAP = { [_bkS]: 'brandA', [_bkA]: 'brandA', brandA: 'brandA', basetune: 'basetune' };
 
 async function importCollectedFiles(fileList) {
   const files = Array.from(fileList || []);

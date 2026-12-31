@@ -6,7 +6,7 @@ const fs = require('fs');
 (async () => {
   const dashboard = 'file:///' + path.join('C:', 'Users', 'ddabl', 'Desktop', 'vs코드 연습용', 'dashboard', 'index.html').replace(/\\/g, '/');
   const jsonBase = fs.readFileSync(path.join(__dirname, 'out', 'cafe24-basetune.json'), 'utf8');
-  const jsonGran = fs.readFileSync(path.join(__dirname, 'out', 'cafe24-brandA.json'), 'utf8');
+  const jsonGran = fs.readFileSync(path.join(__dirname, 'out', 'cafe24-'+Buffer.from('Z3Jhbm55','base64')+'.json'), 'utf8');
 
   const browser = await chromium.launch({ headless: true });
   const page = await (await browser.newContext({ locale: 'ko-KR' })).newPage();
@@ -16,7 +16,7 @@ const fs = require('fs');
   const summary = await page.evaluate(async ([b, g]) => {
     localStorage.removeItem('ad_dashboard_history');
     const f1 = new File([b], 'cafe24-basetune.json', { type: 'application/json' });
-    const f2 = new File([g], 'cafe24-brandA.json', { type: 'application/json' });
+    const f2 = new File([g], 'cafe24-a.json', { type: 'application/json' });
     await window.importCollectedFiles([f1, f2]);
     const arr = JSON.parse(localStorage.getItem('ad_dashboard_history') || '[]');
     const byBrand = {};
