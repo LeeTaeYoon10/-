@@ -16,7 +16,7 @@
      새 배포가 나와도 사용자 조작 없이 자동 갱신된다. -->
 <script>
 (function(){
-  var BUILD="20261231a";   // 배포 때마다 build.txt와 동일하게 갱신
+  var BUILD="20261231b";   // 배포 때마다 build.txt와 동일하게 갱신
   function apply(t){
     t = (t||"").trim();
     if(!t || t === BUILD) return;
@@ -2714,9 +2714,10 @@ function recoAdEl(key,ad7,dd7){
     const byPlat=media==='google'&&cost>=200000&&dd7.dRoas>0&&dd7.dRoas<recoTgt()&&ad7.rev!=null;
     if(!byPlat&&!(cost>=30000&&dd7.dRoas===0)) return '';
     const r=byPlat?recoGgPlatRule(age,dd7.dRoas,ad7.rev/cost*100):recoAdRule(media,age,cost); if(!r) return '';
-    const a=actions[key]||{}; const applied=!!a.reco&&a.action==='지켜보기';
-    const tip=(byPlat?'7일 직접ROAS '+Math.round(dd7.dRoas)+'% · 플랫폼 ROAS '+Math.round(ad7.rev/cost*100)+'%':'7일 직접매출 0원')+' · 7일 광고비 '+Math.round(cost/10000)+'만원'+(age!=null?' · 소재 '+age+'일째(이름의 날짜 기준)':'')+'\n근거: '+r[2]+(r[3]?'\n클릭하면 "지켜보기"로 표시. 끄기는 직접 선택':'');
-    return _recoChip(r[0],r[1],tip,r[3]?'applyReco('+JSON.stringify(key)+',"지켜보기","",0)':null,applied);
+    const act=r[0].indexOf('off')===0?'끄기':'지켜보기';   // 칩 글자대로 적용(off → 끄기)
+    const a=actions[key]||{}; const applied=!!a.reco&&a.action===act;
+    const tip=(byPlat?'7일 직접ROAS '+Math.round(dd7.dRoas)+'% · 플랫폼 ROAS '+Math.round(ad7.rev/cost*100)+'%':'7일 직접매출 0원')+' · 7일 광고비 '+Math.round(cost/10000)+'만원'+(age!=null?' · 소재 '+age+'일째(이름의 날짜 기준)':'')+'\n근거: '+r[2]+(r[3]?'\n클릭하면 "'+act+'"'+(act==='끄기'?' 선택(오늘 날짜면 바로 매체에서 꺼짐). 다시 누르면 취소':'로 표시'):'');
+    return _recoChip(r[0],r[1],tip,r[3]?'applyReco('+JSON.stringify(key)+','+JSON.stringify(act)+',"",0)':null,applied);
   }catch(e){ console.warn('reco ad',e); return ''; }
 }
 function applyReco(key,act,to,dataBudget){
@@ -3042,6 +3043,7 @@ function setAction(key,val){
   renderSummary();
   triggerAutoSave();
   document.querySelectorAll('.instant-slot').forEach(x=>{ if(x.dataset.key===key) x.innerHTML=instantBadge(key); });
+  if(actions[key].reco){ delete actions[key].reco; delete actions[key].prev; delete actions[key].bulk; renderTable(activeTab); }   // 직접 바꾸면 추천 ✓ 표시 해제
 }
 function setBudget(key,cur,val){
   if(!actions[key])actions[key]={action:'유지',budgetFrom:'',budgetTo:'',memo:''};
